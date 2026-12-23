@@ -17,6 +17,8 @@ npm.cmd test
 npm.cmd run inspect
 ```
 
+Run `npm.cmd run dashboard` and open **Recovery Lab** to replay published evidence without a provider. See [dashboard setup and external evidence](dashboard/README.md) and [provider setup and your own night shift](docs/intelligence.md).
+
 No environment file or provider key is needed. Scripts use native TypeScript stripping; the build emits ESM in `dist/`. Tests run serially. Doctor checks the installed libraries and CLI launcher, not provider access.
 
 Inspect counts selected source/config files and verifies line-leading TODO/FIXME comments. Zero findings means no verified markers in scope, not a clean bill of health. Public JSONL goes to `runs/`; review it before sharing. Never publish `.aizen/`: private SQLite checkpoints include paths. Use a trusted local checkout and normal directories for both storage locations.

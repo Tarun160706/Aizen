@@ -47,6 +47,17 @@ test('unguarded JSON and mixed catch styles are reported only as review hypothes
   assert.ok(findings.every(item => !item.confirmed));
 });
 
+test('context redacts email substrings including punctuation and partial domains', t => {
+  const { root, put } = fixture(t);
+  const sensitive = ['name+tag@sub.example.org', 'a@b.', '-@..', '+@.host-name.', 'x@a_b.c',
+    `${'x'.repeat(30)}@${'a-'.repeat(12)}.test`];
+  const ordinary = ['@decorator', 'a@b', 'a@.', 'a@b / file.ts', 'value + 2'];
+  put('src/check.ts', [...sensitive, ...ordinary].join('\n'));
+  const { code } = collectContext(root, candidate('src/check.ts'));
+  const rows = code.split('\n').slice(1);
+  assert.deepEqual(rows, [...sensitive.map(() => '[redacted]'), ...ordinary].map((line, i) => `${i + 1}: ${line}`));
+});
+
 test('context contains bounded relevant code, tests and docs but omits credentials and instruction bait', t => {
   const { root, put } = fixture(t);
   put('src/check.ts', ['export const value = 3;', 'const password = "fixture-canary";',

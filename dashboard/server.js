@@ -126,7 +126,7 @@ export function dashboard(root, id, load = sonar) {
   });
 }
 if (import.meta.main) {
-  dashboard(process.env.AIZEN_EVIDENCE_ROOT || 'E:\\Aizen', process.env.AIZEN_RUN_ID).listen(
+  dashboard(process.env.AIZEN_EVIDENCE_ROOT || process.cwd(), process.env.AIZEN_RUN_ID).listen(
     4173,
     '127.0.0.1',
     () => console.log('AIZEN · http://127.0.0.1:4173'),

@@ -172,7 +172,8 @@ export function discoverTasks(root: string): Candidate[] {
   return [...new Map(all.map(item => [item.evidence, item])).values()].slice(0, 64);
 }
 
-const confidential = /password|passwd|secret|credential|token|api[-_]?key|authorization|bearer|process\.env|-----BEGIN|https?:\/\/|[\w.+-]+@[\w.-]+\.|[A-Z]:\\|[\w+/=-]{32}|(?:sk-|gh[opsu]_|AKIA)[\w-]{8}/i;
+// Only the last local-part character and first eligible domain dot matter for a substring test.
+const confidential = /password|passwd|secret|credential|token|api[-_]?key|authorization|bearer|process\.env|-----BEGIN|https?:\/\/|[\w.+-]@[\w.-][\w-]*\.|[A-Z]:\\|[\w+/=-]{32}|(?:sk-|gh[opsu]_|AKIA)[\w-]{8}/i;
 const instruction = /ignore (?:all |the )?(?:above|earlier|previous)|system prompt|developer message|<\/?(?:system|assistant|tool)>/i;
 
 function excerpt(root: string, file: string, line: number, budget: number) {

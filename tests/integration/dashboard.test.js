@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { narration } from '../../dashboard/voice.js';
 import { dashboard } from '../../dashboard/server.js';
-import { active, evidence } from '../../dashboard/evidence.js';
+import { evidence } from '../../dashboard/evidence.js';
 import {
   clock,
   mission,
@@ -18,6 +18,7 @@ import {
   time,
 } from '../../dashboard/views.js';
 
+const active = '11111111-1111-4111-8111-111111111111';
 const shift = {
   id: active,
   started: 0,
@@ -112,6 +113,20 @@ test('loopback server exposes only sanitized GET resources and leaves evidence u
   assert.equal(readFileSync(f.report, 'utf8'), f.raw);
   assert.throws(() => evidence(f.root, '../shift'));
 });
+test('auto-selects only an unambiguous report and keeps recovery available without a shift', t => {
+  const f = fixture();
+  t.after(f.remove);
+  const pinned = evidence(f.root);
+  assert.equal(pinned().report.id, active);
+  const other = '22222222-2222-4222-8222-222222222222';
+  writeFileSync(f.report.replace(active, other), JSON.stringify({ ...shift, id: other }));
+  const ambiguous = evidence(f.root)();
+  assert.equal(ambiguous.report, undefined);
+  assert.equal(ambiguous.runs.length, 1);
+  assert.match(ambiguous.warnings.join(' '), /AIZEN_RUN_ID/);
+  assert.equal(evidence(f.root, other)().report.id, other);
+});
+
 test('missing or invalid snapshots fail closed; retain valid data through concurrent writes', (t) => {
   const f = fixture();
   t.after(f.remove);

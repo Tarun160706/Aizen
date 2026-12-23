@@ -1,7 +1,6 @@
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const active = 'c25f2a8c-3fdd-4323-8731-56c837f258d2';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const object = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const count = (x) => Number.isSafeInteger(x) && x >= 0;
@@ -117,8 +116,8 @@ function records(body, id, recovery = false) {
   }
   return rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
-export function evidence(root, id = active) {
-  if (typeof id !== 'string' || !uuid.test(id)) throw Error('Invalid shift identifier');
+export function evidence(root, id) {
+  if (id !== undefined && (typeof id !== 'string' || !uuid.test(id))) throw Error('Invalid shift identifier');
   function path(...parts) {
     let file = root;
     for (const part of parts) {
@@ -143,12 +142,20 @@ export function evidence(root, id = active) {
     expires = Date.now() + 2000;
     const warnings = [];
     try {
+      // Pin a single unambiguous shift so refreshes never mix different runs.
+      if (!id) {
+        const files = readdirSync(path('reports', 'nightshift'))
+          .filter(f => f.endsWith('.json') && uuid.test(f.slice(0, -5)));
+        if (files.length === 1) id = files[0].slice(0, -5);
+        if (files.length > 1) warnings.push('Multiple reports · set AIZEN_RUN_ID and restart');
+      }
+      if (!id) throw Error();
       previous = report(JSON.parse(read('reports', 'nightshift', `${id}.json`)), id);
     } catch {
       warnings.push(previous ? 'Report unavailable · last valid checkpoint' : 'No valid report available');
     }
     try {
-      events = records(read('runs', 'nightshift', `${id}.jsonl`), id);
+      if (id) events = records(read('runs', 'nightshift', `${id}.jsonl`), id);
     } catch {
       warnings.push('Event log unavailable · results may be stale');
     }

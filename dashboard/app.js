@@ -90,7 +90,7 @@ function render(change = false) {
   document
     .querySelectorAll('[data-page]')
     .forEach((b, j) => b.setAttribute('aria-current', j === page ? 'page' : 'false'));
-  let html = '<section>Waiting for a valid shift report.</section>';
+  let html = '<section><h2>No shift report loaded</h2><p>Open Recovery Lab for recorded runs. For a shift, provide reports/nightshift/&lt;uuid&gt;.json or set AIZEN_EVIDENCE_ROOT and AIZEN_RUN_ID before restarting the dashboard.</p></section>';
   if (page === 4) {
     run = Math.min(run, Math.max(0, runs.length - 1));
     step = Math.min(step, (runs[run]?.length ?? 1) - 1);
