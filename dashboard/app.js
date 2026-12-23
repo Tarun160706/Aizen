@@ -1,5 +1,14 @@
 import { names, mission, network, explorer, quality, recovery, briefing, time } from './views.js';
+import { narration } from './voice.js';
 const $ = (selector) => document.querySelector(selector);
+let speech = '';
+const voice = narration(window, state => {
+  if (!$('#voiceState')) return;
+  $('#voiceState').textContent = ({idle:'Local voice · ready',playing:'Reading snapshot',paused:'Paused',failed:'Playback failed · read below',unavailable:'No local English voice · text only'})[state];
+  for (const b of document.querySelectorAll('[data-voice]')) {
+    b.disabled = !({play:['idle','failed'],pause:['playing'],resume:['paused'],stop:['playing','paused']})[b.dataset.voice].includes(state);
+  }
+});
 const paths = [
   'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   'M9 3h6v5H9zM2 16h6v5H2zM16 16h6v5h-6zM12 8v4H5v4m7-4h7v4',
@@ -28,27 +37,39 @@ let page = 0,
   summary = '',
   busy = false;
 const filters = { 2: [], 5: [] },
-  tour = [0, 1, 2, 3, 4, 6];
+  tour = names.map((_, index) => index);
 const guide = [
   'Compare wall time and active processing',
   'Select a workflow component',
   'Inspect a finding and its proposed repair',
   'Compare analysed revision with HEAD',
   'Replay the historical process log',
+  'Follow each scan cycle and its checkpoints',
   'Review next actions and export',
 ];
 function filter() {
   const f = filters[page];
-  let count = 0;
+  let count = 0, cycle, folded=0;
+  document.querySelectorAll('.cycle').forEach(el=>el.remove());
   for (const d of document.querySelectorAll('details')) {
     d.hidden = Boolean(
       (f[0] && f[0] !== d.dataset.a) ||
         (f[1] && f[1] !== d.dataset.b) ||
         !d.textContent.toLowerCase().includes((f[2] ?? '').toLowerCase()),
     );
-    if (!d.hidden) count++;
+    if (d.hidden) continue;
+    if (page===5 && f[4] && d.dataset.a==='HEARTBEAT') {d.hidden=true; folded++; continue;}
+    if (page===5 && cycle!==d.dataset.cycle) {
+      cycle=d.dataset.cycle;
+      const heading=document.createElement('h3');
+      heading.className='cycle';
+      heading.textContent=cycle==='0' ? 'Shift start' : `Cycle ${cycle}`;
+      d.before(heading);
+    }
+    count++;
   }
   $('#matches').textContent = `${count} matching record${count === 1 ? '' : 's'}`;
+  if (folded) $('#matches').textContent+=` · ${folded} heartbeats collapsed`;
   if (f[3]) $('#list').scrollTop = $('#list').scrollHeight;
 }
 function render(change = false) {
@@ -57,11 +78,13 @@ function render(change = false) {
   const selection = focused.id === 'search' ? [focused.selectionStart, focused.selectionEnd] : null;
   const focusIndex = focused.closest('details')?.dataset.index;
   const replayScroll = $('.steps')?.scrollTop;
+  const selectedNode = focused.dataset.node;
+  const metric = focused.closest('.metric') ? [...document.querySelectorAll('.metric')].indexOf(focused) : -1;
   const open = change ? [] : [...document.querySelectorAll('details[open]')].map((d) => d.dataset.index);
   const scroll = change ? 0 : $('#list')?.scrollTop;
   const i = tour.indexOf(page);
   $('#tour').hidden = !demo;
-  $('#tour span').textContent = `${i + 1} / 6 · ${guide[i]}`;
+  $('#tour span').textContent = `${i + 1} / ${tour.length} · ${guide[i]}`;
   $('#present').textContent = demo ? 'Exit tour' : 'Present';
   document.body.classList.toggle('demo', demo);
   document
@@ -76,9 +99,9 @@ function render(change = false) {
   else if (s) {
     if (page === 0) html = mission(s, q, events);
     if (page === 1) html = network(s, node);
-    if (page === 2) html = explorer(s.tasks, false, filters[2]);
+    if (page === 2) html = explorer(s.tasks, false, filters[2],s.count);
     if (page === 3) html = quality(q);
-    if (page === 6) ({ html, summary } = briefing(s, q, events));
+    if (page === 6) ({ html, summary, speech } = briefing(s, q, events));
   }
   if (!change && page === 6 && s && $('.brief')) {
     // Keep export controls attached even when the report advances mid-click.
@@ -88,6 +111,7 @@ function render(change = false) {
     return;
   }
   target.innerHTML = `<small class="cyan">Night shift &nbsp; / &nbsp; 0${page + 1}</small><h1>${names[page]}</h1>${html}`;
+  if (page === 6) voice.refresh();
   if ($('#list')) {
     for (const id of open) {
       const d = $(`[data-index="${id}"]`);
@@ -107,6 +131,8 @@ function render(change = false) {
         220,
       );
   } else if (focused.id) document.getElementById(focused.id)?.focus({ preventScroll: true });
+  if (!change && selectedNode != null) $(`[data-node="${selectedNode}"]`)?.focus({preventScroll:true});
+  if (!change && metric >= 0) document.querySelectorAll('.metric')[metric]?.focus({preventScroll:true});
   if (!change && selection && $('#search')) $('#search').setSelectionRange(...selection);
   if (!change && focusIndex != null)
     $(`[data-index="${focusIndex}"] summary`)?.focus({ preventScroll: true });
@@ -120,13 +146,14 @@ function render(change = false) {
   }
 }
 function go(n) {
+  if (page === 6) voice.control('stop');
   page = n;
   playing = false;
   document.body.classList.remove('open');
   render(true);
 }
 function advance(n) {
-  go(tour[(tour.indexOf(page) + n + 6) % 6]);
+  go(tour[(tour.indexOf(page) + n + tour.length) % tour.length]);
 }
 function download(ext) {
   const body =
@@ -151,10 +178,22 @@ $('#full').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('#prev').onclick = () => advance(-1);
 $('#next').onclick = () => advance(1);
+document.onpointermove=({target,clientX,clientY})=>{
+  const card=target.closest('.metric,.hero');
+  if (!card) return;
+  const rect=card.getBoundingClientRect();
+  card.style.setProperty('--x',`${clientX-rect.left}px`);
+  card.style.setProperty('--y',`${clientY-rect.top}px`);
+};
 document.onclick = async ({ target }) => {
   const el = target.closest('button,[data-node]');
   if (!el) return;
   const d = el.dataset;
+  if (d.hash) {
+    try {await navigator.clipboard.writeText(d.hash); el.textContent='Copied';}
+    catch {el.textContent=d.hash;}
+  }
+  if (d.voice) voice.control(d.voice,speech);
   if (d.page != null) go(+d.page);
   if (d.node != null) {
     node = +d.node;
@@ -198,7 +237,7 @@ document.oninput = ({ target: t }) => {
   }
   if (t.id === 'step') playing = false;
   if (filters[page] && t.matches('input,select')) {
-    filters[page][t.dataset.filter ?? (t.id === 'auto' ? 3 : 2)] = t.id === 'auto' ? t.checked : t.value;
+    filters[page][t.dataset.filter ?? ({search:2,auto:3,collapse:4})[t.id]] = t.type==='checkbox' ? t.checked : t.value;
     filter();
   }
 };
@@ -226,7 +265,7 @@ async function refresh() {
     // Heartbeats must not replace a focused finding, graph node or replay control.
     const visible = ([report, qualityData, logs, recordings]) => {
       if (page === 1) return [report?.cycles, report?.tasks, report?.sonar, report?.count, report?.updated];
-      if (page === 2) return report?.tasks;
+      if (page === 2) return [report?.tasks, report?.count];
       if (page === 3) return qualityData;
       if (page === 4) return recordings;
       if (page === 5) return logs;

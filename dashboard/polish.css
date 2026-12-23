@@ -1,0 +1,75 @@
+/* Handover: the same evidence in screen, speech and print. */
+.voice { gap:8px; margin:0 0 14px }
+.voice span { margin-right:auto; color:var(--cyan);font:13px Consolas,monospace }
+.voice button {text-transform:capitalize;padding:.42em .9em}
+button:disabled {opacity:.45;cursor:not-allowed}
+.brief {padding:0;overflow:hidden}
+.sunrise {padding:26px 32px;background:radial-gradient(ellipse 40% 90% at 88% 112%,#70e5ff66,transparent 65%),repeating-radial-gradient(ellipse 32% 120% at 90% 135%,transparent 0 17px,#9dacf11a 18px 19px),linear-gradient(115deg,#112b42,#161936 65%,#342764)}
+.sunrise h2 {font-size:clamp(2rem,3vw,3.8rem);margin:10px 0;color:#d8fbff}
+.sunrise p {max-width:68ch;color:#d6e3f5;margin:12px 0}
+.brief .stats {margin:0;gap:1px;background:var(--edge);grid-template-columns:repeat(4,minmax(0,1fr))}
+.brief article {border:0;border-radius:0;padding:16px 24px}
+.handover {display:grid;grid-template-columns:1.1fr 1fr;gap:30px;padding:8px 28px 24px}
+.handover>* {min-width:0}
+.handover ol {list-style:none;padding:0;counter-reset:priority}
+.handover li {counter-increment:priority;display:flex;gap:14px;border-top:1px solid var(--edge);padding:12px 0}
+.handover li:before {content:counter(priority,decimal-leading-zero);color:var(--cyan);font:600 14px/1.6 monospace}
+.handover dl {grid-template-columns:1fr 1fr;gap:6px;font-size:.92em}
+.handover dd {text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.handover{grid-template-columns:1fr;gap:0;padding:12px 18px}.sunrise{padding:20px}.brief .stats{grid-template-columns:1fr 1fr}.voice span{width:100%}.voice button{padding:.4em .55em}.brief article{padding:12px}}
+.metric,.hero {position:relative;isolation:isolate;overflow:hidden}
+.metric:before,.hero:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(260px circle at var(--x,50%) var(--y,50%),#60e5ff18,transparent);opacity:0;transition:opacity .25s}
+.metric:hover:before,.hero:hover:before{opacity:1}
+.metric {text-align:left;display:grid;align-content:space-between;border-radius:16px;background:linear-gradient(135deg,#14233b,#0d1526);padding:16px;min-width:0;overflow-wrap:anywhere;box-shadow:0 10px 18px #0002}
+.metric:after{content:'↗';position:absolute;right:12px;bottom:14px;color:#7794b6}
+.metric b{font-size:1.55rem;margin-top:6px;line-height:1.1;padding-right:14px}
+.metric:hover{transform:translateY(-3px);box-shadow:0 12px 24px #02061588}
+.dial svg{filter:drop-shadow(0 0 15px #56dcea29)}.tip{filter:drop-shadow(0 0 5px #60efff)}
+.state,.hashes,.ratings,.track{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.state{font-size:2.3rem}.state.idle{color:#b3c4df}.state.processing{color:var(--cyan)}
+.glyph{width:1.1em;height:1.1em;vertical-align:middle;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.legend{flex-wrap:wrap}.legend div{font-size:1.12em}.legend small{font-size:.78rem}
+.map{overflow:auto;background:radial-gradient(#5679ac35 1px,transparent 1px) 0 0/17px 17px}
+.map .graph{min-width:590px}.graph .lit{stroke:var(--cyan);stroke-width:3;filter:drop-shadow(0 0 5px #5ee8f56e)}
+.graph g circle{fill:#233859}.graph g .symbol{stroke:#afa2ff}.graph g[aria-pressed=true] .symbol{stroke:var(--cyan)}
+.graph g[aria-pressed=true] rect{filter:drop-shadow(0 0 10px #53dfee42)}.graph g:hover circle{fill:#263c61}.map .graph text{font-size:16px;font-weight:600}
+.graph path,.graph circle{transition:stroke .2s,fill .2s}
+.danger{color:#ff929e}.badge{display:inline-block;border-radius:6px;background:color-mix(in srgb,currentColor 9%,transparent);padding:4px 8px;font:600 .78rem/1.4 Consolas,monospace;margin:2px 4px;letter-spacing:.02em}
+.context{border-left:2px solid #a28bff;padding-left:14px;max-width:90ch}
+progress{height:8px;margin-left:8px;width:110px;accent-color:var(--cyan)}
+.assessment{border-top:1px solid var(--edge);padding:2px 14px;margin-top:12px;background:#080e192e}
+.assessment dl{grid-template-columns:minmax(110px,20%) 1fr}.assessment dd{line-height:1.7;color:#c5d3e8}
+#list.timeline{padding-left:36px;position:relative;background:linear-gradient(#38536f,#354276) 14px 0/1px 100% no-repeat}
+.timeline summary .glyph{position:absolute;left:-35px;top:14px;width:26px;height:26px;border:1px solid #446187;color:var(--cyan);background:#13243c;border-radius:50%;padding:4px}
+.timeline details{position:relative;padding:12px 16px;border-radius:12px}.cycle{font:600 14px Consolas,monospace;text-transform:uppercase;letter-spacing:.12em}
+.hashes button{font:14px Consolas,monospace;overflow-wrap:anywhere}.hashes>div{min-width:0}
+.ratings{justify-content:space-around;padding-top:22px;margin-top:18px;border-top:1px solid var(--edge)}
+.rating{text-align:center}.rating svg{width:86px;margin:auto}.rating circle{fill:none;stroke-width:7}.rating text{font-size:26px;font-weight:700;fill:currentColor}
+.track{gap:6px;padding-top:12px;border-top:1px solid var(--edge)}.track button{flex:1;font-size:.84em;padding:8px}.track .glyph{display:block;margin:0 auto 6px;width:22px;height:22px}.track .future{color:#9cacc1;background:#0d1625}.track [aria-current=true]{border-color:currentColor;box-shadow:0 0 0 2px #85eaff20}
+.track+.split,section:has(.track){margin-bottom:14px}
+@media screen and (min-width:1000px) and (max-height:820px){
+ header{height:58px}aside{top:58px}main,.demo main{padding:16px 28px}
+ .demo h1,h1{font-size:2.25rem;margin:0 0 14px}.demo #page>small{display:none}
+ .demo #tour{font-size:1rem;margin-bottom:10px}.demo #tour button{padding:5px 12px}
+ .hero .dial{max-width:245px}.demo .dial strong{font-size:2.3rem}
+ section{padding:16px 20px}.split,.stats{gap:12px;margin-bottom:12px}.stats{margin-top:12px}
+ .metric{padding:14px}.bar{margin:10px 0}.notice{margin:8px 0;padding:9px}
+ .state{margin:6px 0}.demo .split p{margin:10px 0}.map .graph{max-height:435px}
+ .demo .voice{margin-bottom:8px}.demo .sunrise{padding:14px 24px}.demo .sunrise h2{font-size:2rem;margin:4px 0}.demo .sunrise p{max-width:none;margin:4px 0}.demo .brief article{padding:8px 18px}.demo .brief article b{margin:2px 0}.demo .handover{font-size:1rem}.demo .handover h3{margin:8px 0}.demo .handover li{padding:5px 0}.demo .handover dl{gap:2px;margin:4px 0}
+}
+@media(max-width:700px){.assessment dl{grid-template-columns:1fr}.assessment{padding:0}.legend div{width:45%}.map{max-width:100%}.map .graph{min-width:570px}.split{grid-template-columns:minmax(0,1fr)}.ratings{gap:6px}.rating svg{width:65px}.demo h1{font-size:2rem}.demo #tour{flex-wrap:wrap}.demo #tour span{order:3;width:100%}.tools input{min-width:0}#list{max-height:65vh}.track button{flex-basis:30%}.voice button{font-size:14px}.hashes button{white-space:normal}.metric{padding:12px}.metric b{font-size:1.18rem}}
+@media(max-width:380px){header strong svg{display:none}header strong{letter-spacing:.05em}#menu,#full{padding:4px}}
+@media(prefers-reduced-motion:reduce){.metric:hover{transform:none}}
+@page {size:A4 portrait;margin:14mm}
+@media print {
+  :root{color-scheme:light}
+  body,.demo main,main {background:white!important;margin:0;padding:0}
+  .brief,.brief * {background:white!important;color:#10213a!important;border-color:#a2b4c8!important;box-shadow:none!important;overflow:visible}
+  .brief{font:10pt/1.4 'Segoe UI',sans-serif}
+  .sunrise{padding:6mm 0;border-block:2pt solid}
+  .brief .stats {grid-template-columns:repeat(4,1fr);border-bottom:1pt solid}
+  .brief article{padding:4mm 1mm}.brief article b{font-size:14pt}
+  .handover{display:block;padding:0}.handover h3{font-size:13pt;margin:5mm 0 2mm}
+  .handover li{padding:2mm 0;break-inside:avoid}.handover dl{grid-template-columns:1fr 1fr;gap:2mm}
+  .brief .notice{padding:2mm;margin:2mm 0}.brief small{font-size:8pt}
+}

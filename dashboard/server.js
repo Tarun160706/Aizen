@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { sonar } from '../src/integrations/sonar/client.ts';
-import { evidence } from './evidence.js';
+import { clean as sanitize, evidence } from './evidence.js';
 
 function engine(root) {
   const git = (...args) =>
@@ -59,6 +59,7 @@ function qualityCache(root, load) {
       date: cloud?.date ?? s?.analysisDate,
       issues: cloud?.issues.length ?? s?.issues,
       metrics: cloud?.metrics,
+      issueDetails: cloud?.issues.map(({rule,severity,file,line,message})=>({rule:sanitize(rule),severity:sanitize(severity),file:sanitize(file),line,message:sanitize(message)})),
       source: cloud ? 'SonarQube Cloud' : 'Shift report',
       failed,
       loading,
@@ -76,6 +77,8 @@ function qualityCache(root, load) {
 const assets = new Map([
   ['/', 'index.html'],
   ['/style.css', 'style.css'],
+  ['/polish.css', 'polish.css'],
+  ['/voice.js', 'voice.js'],
   ['/app.js', 'app.js'],
   ['/views.js', 'views.js'],
 ]);
