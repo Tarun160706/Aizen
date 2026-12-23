@@ -1,8 +1,8 @@
 # AIZEN — Autonomous Code Reliability Engineer
 
-WeMakeDevs Night Shift Hackathon 2026 · Phase 1D
+WeMakeDevs Night Shift Hackathon 2026 · Phase 2A
 
-AIZEN's goal is overnight investigation, delegated repairs, independent verification and a morning engineering report. Today it runs a **read-only, deterministic Omega inspection**. It does not call a model, repair code, start Tirion workers or contact SonarQube.
+AIZEN's goal is overnight investigation, delegated repairs, independent verification and a morning engineering report. `inspect` remains a deterministic Omega inspection. The separate [intelligence pilot](docs/intelligence.md) adds live public SonarQube evidence and optional supervised Tirion reasoning. It never applies a repair.
 
 ## Local setup
 
@@ -20,6 +20,17 @@ npm.cmd run inspect
 No environment file or provider key is needed. Scripts use native TypeScript stripping; the build emits ESM in `dist/`. Tests run serially. Doctor checks the installed libraries and CLI launcher, not provider access.
 
 Inspect counts selected source/config files and verifies line-leading TODO/FIXME comments. Zero findings means no verified markers in scope, not a clean bill of health. Public JSONL goes to `runs/`; review it before sharing. Never publish `.aizen/`: private SQLite checkpoints include paths. Use a trusted local checkout and normal directories for both storage locations.
+
+## Investigation pilot
+
+```powershell
+npm.cmd run preflight
+npm.cmd run sonar
+npm.cmd run investigate
+npm.cmd run tasks
+```
+
+These commands do not send code to a model. To opt into one investigation and plan, see [standalone provider preflight and data boundaries](docs/intelligence.md). SonarQube Cloud checks use the public `Tarun160706_Aizen` main branch, not a scan of your working directory.
 
 ## Recovery verification
 

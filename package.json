@@ -14,7 +14,11 @@
     "inspect": "node src/cli/inspect.ts",
     "status": "node src/cli/recovery.ts status",
     "resume": "node src/cli/recovery.ts resume",
-    "demo:recovery": "node src/cli/demo.ts"
+    "demo:recovery": "node src/cli/demo.ts",
+    "preflight": "node src/cli/intelligence.ts preflight",
+    "sonar": "node src/cli/intelligence.ts sonar",
+    "investigate": "node src/cli/intelligence.ts investigate",
+    "tasks": "node src/cli/intelligence.ts tasks"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",
