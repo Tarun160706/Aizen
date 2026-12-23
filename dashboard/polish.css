@@ -60,12 +60,34 @@ progress{height:8px;margin-left:8px;width:110px;accent-color:var(--cyan)}
 @media(max-width:700px){.assessment dl{grid-template-columns:1fr}.assessment{padding:0}.legend div{width:45%}.map{max-width:100%}.map .graph{min-width:570px}.split{grid-template-columns:minmax(0,1fr)}.ratings{gap:6px}.rating svg{width:65px}.demo h1{font-size:2rem}.demo #tour{flex-wrap:wrap}.demo #tour span{order:3;width:100%}.tools input{min-width:0}#list{max-height:65vh}.track button{flex-basis:30%}.voice button{font-size:14px}.hashes button{white-space:normal}.metric{padding:12px}.metric b{font-size:1.18rem}}
 @media(max-width:380px){header strong svg{display:none}header strong{letter-spacing:.05em}#menu,#full{padding:4px}}
 @media(prefers-reduced-motion:reduce){.metric:hover{transform:none}}
+.evidence-strip {display:flex;flex-wrap:wrap;gap:10px 26px;padding:12px 26px;background:#0b1426;color:#bcd1eb;font-size:.9rem;border-block:1px solid var(--edge)}
+.evidence-strip .glyph {color:var(--cyan);margin-right:5px}
+.brief .stats article {min-width:0;overflow-wrap:anywhere}
+.brief .stats article:last-child b {font-size:1.15rem}
+.graph g:focus-visible rect,.metric:focus-visible {stroke:var(--cyan);outline:2px solid var(--cyan);outline-offset:2px}
+.graph g:focus {outline:none}
+.graph .symbol {pointer-events:none}
+.hashes button,select,#search,.tools>* {max-width:100%;min-width:0}
+@media screen and (min-width:1000px) and (max-height:820px){
+  .demo:has(.brief) #page>h1 {display:none}
+  .demo .evidence-strip {padding:6px 20px}
+  .demo .handover {padding:4px 20px 10px;line-height:1.3}
+  .demo .handover .notice {font-size:.85rem;padding:6px}
+  .demo .brief+.tools {margin:8px 0}
+  .demo .brief+.tools button {font-size:1rem;padding:6px 12px}
+  .demo .brief .stats article {padding:7px 18px}
+  .demo .brief .stats small {font-size:.8rem}
+}
+@media(max-width:700px){.evidence-strip{padding:12px 18px;gap:8px 16px}.handover li{overflow-wrap:anywhere}.tools #search{width:100%}.voice{gap:6px}.handover dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @page {size:A4 portrait;margin:14mm}
 @media print {
   :root{color-scheme:light}
   body,.demo main,main {background:white!important;margin:0;padding:0}
   .brief,.brief * {background:white!important;color:#10213a!important;border-color:#a2b4c8!important;box-shadow:none!important;overflow:visible}
   .brief{font:10pt/1.4 'Segoe UI',sans-serif}
+  .brief .evidence-strip{font-size:9pt;padding:3mm 0;gap:4mm}
+  .brief .sunrise h2{font-size:20pt}.handover h3{break-after:avoid}.handover .notice{break-inside:avoid}
+  .brief .handover dl{font-size:9pt;gap:1mm;margin:0}.brief .handover dd{margin:0}
   .sunrise{padding:6mm 0;border-block:2pt solid}
   .brief .stats {grid-template-columns:repeat(4,1fr);border-bottom:1pt solid}
   .brief article{padding:4mm 1mm}.brief article b{font-size:14pt}

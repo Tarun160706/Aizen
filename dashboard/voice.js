@@ -2,7 +2,10 @@
 export function narration(host, update) {
   const synth = host.speechSynthesis;
   let current, state = 'idle';
-  const voice = () => synth?.getVoices().find(v => v.localService && /^en(?:-|_|$)/i.test(v.lang));
+  function voice() {
+    try { return synth?.getVoices().find(v => v.localService && /^en(?:-|_|$)/i.test(v.lang)); }
+    catch { return undefined; }
+  }
   function refresh() {
     update(current || (host.SpeechSynthesisUtterance && voice()) ? state : 'unavailable');
   }
@@ -17,9 +20,10 @@ export function narration(host, update) {
   function control(action, text) {
     try {
       if (action === 'stop') stop();
-      if (action === 'play' && !current && voice() && host.SpeechSynthesisUtterance) {
+      const local = action === 'play' && !current && voice();
+      if (local && host.SpeechSynthesisUtterance) {
         const message = new host.SpeechSynthesisUtterance(text);
-        message.voice = voice();
+        message.voice = local;
         message.lang = message.voice.lang;
         current = message;
         state = 'playing';

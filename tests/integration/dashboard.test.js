@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
+import { narration } from '../../dashboard/voice.js';
 import { dashboard } from '../../dashboard/server.js';
 import { active, evidence } from '../../dashboard/evidence.js';
 import {
@@ -86,7 +87,7 @@ test('loopback server exposes only sanitized GET resources and leaves evidence u
   await once(server, 'listening');
   t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}`;
-  for (const path of ['/', '/style.css', '/app.js', '/views.js'])
+  for (const path of ['/', '/style.css', '/polish.css', '/voice.js', '/app.js', '/views.js'])
     assert.equal((await fetch(url + path)).status, 200);
   for (const path of [
     '/api/report?path=.env',
@@ -148,4 +149,32 @@ test('clock, proposals, escaped details, architecture, quality and briefing', (t
   assert.match(b.summary, /Proposals only/);
   assert.match(b.summary, /In progress/);
   assert.match(b.html, /Sanitized JSON/);
+  assert.match(b.html, /1 blocked/);
+  assert.match(b.speech, /no repairs applied/);
+  assert.match(explorer(s.tasks, false, [], 9), /only selected tasks are stored by fingerprint/);
+  assert.match(explorer(events, true, []), /Collapse heartbeats/);
+  assert.match(network(s, 3), /marker-end="url\(#bright\)"/);
+  assert.doesNotMatch(quality({ ...q, issueDetails: [{ message: '<script>', line: 2 }] }), /<script>/);
+});
+
+test('briefing uses only local speech and supports pause, resume, stop and text fallback', () => {
+  const states = [], actions = [];
+  const update = state => states.push(state);
+  narration({}, update).refresh();
+  assert.equal(states.at(-1), 'unavailable');
+  const voices = [{lang:'en-US', localService:false}];
+  const host = { SpeechSynthesisUtterance: class {}, speechSynthesis: {
+    getVoices: () => voices, speak: message => actions.push(message.voice),
+    pause: () => actions.push('pause'), resume: () => actions.push('resume'), cancel: () => actions.push('stop'),
+  }};
+  const player = narration(host, update);
+  player.control('play','private');
+  assert.equal(actions.length, 0);
+  voices.push({lang:'en-IN', localService:true});
+  for (const key of ['play','pause','resume','stop']) player.control(key, 'handover');
+  assert.deepEqual(actions, [voices[1],'pause','resume','stop']);
+  assert.deepEqual(states.slice(-4), ['playing','paused','playing','idle']);
+  host.speechSynthesis.getVoices = () => { throw Error('unsupported'); };
+  player.refresh();
+  assert.equal(states.at(-1), 'unavailable');
 });

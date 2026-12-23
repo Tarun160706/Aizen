@@ -170,11 +170,11 @@ export function explorer(rows, timeline, filters, discovered) {
         })
           .map(([title, obj]) => `<div class="assessment"><h3>${title}</h3>${obj ? details(obj) : 'Not recorded'}</div>`)
           .join('');
-    const cycle=timeline ? (['SCAN_STARTED','REQUEST_RESERVED','MODEL_DEGRADED'].includes(r.event) ? r.cycles+1 : r.cycles) : null;
+    const cycle=timeline ? (['SCAN_STARTED','REQUEST_RESERVED','MODEL_DEGRADED','SCAN_FAILED'].includes(r.event) ? r.cycles+1 : r.cycles) : null;
     const confidence=f?.confidence;
     return `<details data-index="${i}" data-cycle="${cycle}" data-a="${esc(values[0])}" data-b="${esc(values[1])}"><summary>${summary}${timeline ? '' : `<p>${esc(f.evidence)}</p><small>Confidence ${confidence == null ? '—' : Math.round(confidence*100)+'%'}</small> ${confidence==null ? '' : `<progress aria-label="Confidence" value="${confidence}" max="1"></progress>`}`}</summary>${body}</details>`;
   });
-  const explanation=!timeline && discovered!=null ? `<p class="context">${esc(discovered)} findings in the latest scan · ${rows.length} persisted task records. The shift saves selected tasks by fingerprint, updating repeat selections. A finding need not have a saved investigation.</p>` : '';
+  const explanation=!timeline && discovered!=null ? `<p class="context">${esc(discovered)} findings in the latest scan · ${rows.length} persisted task records. These counts measure different things. Each scan counts all candidates, but only selected tasks are stored by fingerprint. Repeat selections update a record. The gap alone does not say which finding was skipped or why.</p>` : '';
   return `${explanation}<div class="tools"><input id="search" aria-label="Search" placeholder="Search evidence…" value="${esc(filters[2] ?? '')}">${selectors.join('')}${timeline ? `<label><input id="auto" type="checkbox" ${filters[3] ? 'checked' : ''}> Auto-scroll</label><label><input id="collapse" type="checkbox" ${filters[4] ? 'checked' : ''}> Collapse heartbeats</label>` : ''}</div><p id="matches"></p><div id="list" class="${timeline ? 'timeline' : 'findings'}">${list.join('')}</div>`;
 }
 export function recovery(runs, run, step, playing) {
@@ -204,16 +204,20 @@ export function recovery(runs, run, step, playing) {
 }
 export function briefing(s, q, events) {
   const title = 'Good morning, Tarun.\nHere is what happened during your night shift.';
-  const status = s.status === 'COMPLETED' ? 'Completed' : `In progress · ${s.status}`;
-  const rows = [
-    ['Checkpoint', time(s.updated)],
-    ['Elapsed at checkpoint', duration(s.updated - s.started)],
-    ...Object.entries(s.ms).map(([k, v]) => [k, duration(v)]),
+  const status = { COMPLETED: 'Completed', PAUSED: 'Paused', RUNNING: 'In progress · RUNNING' }[s.status];
+  const activityRows = Object.entries(s.ms).map(([k, v]) => [k, duration(v)]);
+  const metrics = [
     ['Investigations completed', investigations(s)],
     ['Repair plans generated', plans(s)],
     ['Human review requested', review(s)],
-    ['Blocked tasks', s.tasks.filter((t) => t.state === 'BLOCKED').length],
     ['Quality gate', q.gate],
+  ];
+  const rows = [
+    ['Checkpoint', time(s.updated)],
+    ['Elapsed at checkpoint', duration(s.updated - s.started)],
+    ...activityRows,
+    ...metrics,
+    ['Blocked tasks', s.tasks.filter((t) => t.state === 'BLOCKED').length],
     ['Outstanding issues (analysis)', q.issues],
     [
       'Recorded pauses / resumes',
@@ -224,13 +228,17 @@ export function briefing(s, q, events) {
     ['Model reservations', `${s.reserved} / ${s.limit} ${budget(s.degraded)}`],
   ];
   const blocked = s.tasks.filter(t => t.state === 'BLOCKED');
-  const first = blocked[0] ?? s.tasks.find(t => t.plan?.humanReview || t.state === 'REVIEW_REQUIRED');
+  const pending = s.tasks.filter(t => t.state === 'BLOCKED' || t.state === 'FAILED' || t.plan?.humanReview || t.state === 'REVIEW_REQUIRED');
+  const priority = t => t.state === 'BLOCKED' ? 0 : t.state === 'FAILED' ? 1 : t.decision?.level === 'HIGH_RISK' ? 2 : 3;
+  const first = pending.toSorted((a,b) => priority(a) - priority(b))[0];
+  const failed = s.tasks.filter(t => t.state === 'FAILED').length;
   const confirmed = s.tasks.filter(t => t.finding.confirmed === true).length;
   const executive = `${s.cycles} cycles recorded. ${investigations(s)} investigations and ${plans(s)} repair plans are on file. ${confirmed} of ${s.tasks.length} task records are marked confirmed. ${proposals(s)}.`;
-  const limits = [blocked.length && `${blocked.length} blocked`, `${review(s)} requesting human review`, budget(s.degraded)].filter(Boolean).join(' · ');
+  const limits = [blocked.length && `${blocked.length} blocked`, failed && `${failed} failed`,
+    `${review(s)} requesting human review`, budget(s.degraded), q.failed && 'Cloud refresh unavailable; last known analysis only'].filter(Boolean).join(' · ');
   const actions = [
-    q.gate !== 'OK' && 'Verify the quality gate against the engine revision before approval.',
-    first && `Inspect ${first.finding.files?.[0] ?? first.finding.category ?? 'the review queue'}: ${blocked.length ? 'resolve the recorded blockers' : 'check the review request'} before proceeding.`,
+    (q.gate !== 'OK' || q.failed) && 'Verify the quality gate against the engine revision before approval.',
+    first && `Inspect ${first.finding.files?.[0] ?? first.finding.category ?? 'the review queue'}: ${blocked.length ? 'resolve the recorded blockers' : failed ? 'inspect the failure evidence' : 'check the review request'} before proceeding.`,
     q.issues > 0 && `Triage outstanding analysis issues (${q.issues}) in Quality Centre.`,
     plans(s) && 'Validate proposed regression tests and rollback steps before approving changes.',
     s.degraded === 'REQUEST_LIMIT' && 'Review the request budget before the next shift.',
@@ -250,9 +258,10 @@ export function briefing(s, q, events) {
     speech: `${title} ${status}. ${executive} ${limits}. Quality gate: ${q.gate}. Recommended actions. ${actions.join(' ')}`,
     html: `<div class="tools voice"><span id="voiceState" role="status"></span>${['play','pause','resume','stop'].map(k=>`<button data-voice="${k}">${k}</button>`).join('')}</div>
     <section class="brief"><div class="sunrise"><small>AIZEN / Engineering handover &nbsp; · &nbsp; ${esc(status)}</small><h2>Good morning, Tarun.</h2><b>Here is what happened during your night shift.</b><p>${esc(executive)}</p><small>Checkpoint · ${time(s.updated)}</small></div>
-    ${stats([rows[6],rows[7],rows[8],rows[10]])}
+    ${stats(metrics)}
+    <div class="evidence-strip"><span>${icon(3)} ${s.count ?? '—'} latest findings</span><span>${icon(7)} ${s.tasks.length} stored records</span><span>${icon(2)} ${confirmed} confirmed</span><span>${icon(6)} ${blocked.length} blocked · ${failed} failed</span></div>
     <div class="handover"><div><h3>Human review · in priority order</h3><ol>${actions.map(a=>`<li>${esc(a)}</li>`).join('')}</ol></div>
-    <div><h3>Runtime &amp; limitations</h3><div class="notice">${esc(limits)}</div>${fields([...rows.slice(1,6),...rows.slice(11)])}</div></div></section><div class="tools"><button id="print">Print / Save as PDF</button><button id="md">Markdown</button><button id="json">Sanitized JSON</button><button id="copy">Copy summary</button></div>`,
+    <div><h3>Runtime &amp; limitations</h3><div class="notice">${esc(limits)}</div>${fields([rows[1], ...activityRows, ...rows.slice(-3)])}</div></div></section><div class="tools"><button id="print">Print / Save as PDF</button><button id="md">Markdown</button><button id="json">Sanitized JSON</button><button id="copy">Copy summary</button></div>`,
   };
 }
 export function quality(q) {
