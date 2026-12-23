@@ -20,6 +20,17 @@ function discover(root: string, dir = ''): string[] {
   return files.sort();
 }
 
+export function revision(root: string) {
+  const digest = createHash('sha256');
+  for (const file of discover(root)) {
+    const path = join(root, file);
+    const bytes = statSync(path).size;
+    digest.update(JSON.stringify([file, bytes]));
+    if (bytes <= 1024 * 1024) digest.update(readFileSync(path));
+  }
+  return digest.digest('hex');
+}
+
 function candidates(root: string, file: string) {
   if (!source.test(file) || statSync(join(root, file)).size > 1024 * 1024) return [];
   const lines = readFileSync(join(root, file), 'utf8').split(/\r?\n/);

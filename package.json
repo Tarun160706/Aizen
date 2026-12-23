@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=1 tests/*/*.test.ts",
     "doctor": "node src/cli/doctor.ts",
-    "inspect": "node src/cli/inspect.ts"
+    "inspect": "node src/cli/inspect.ts",
+    "status": "node src/cli/recovery.ts status",
+    "resume": "node src/cli/recovery.ts resume",
+    "demo:recovery": "node src/cli/demo.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",
