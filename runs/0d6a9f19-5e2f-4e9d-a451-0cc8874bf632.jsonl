@@ -1,0 +1,6 @@
+{"runId":"0d6a9f19-5e2f-4e9d-a451-0cc8874bf632","at":"2026-12-23T06:15:39.162Z","elapsedMs":26.38550000000032,"status":"running"}
+{"runId":"0d6a9f19-5e2f-4e9d-a451-0cc8874bf632","at":"2026-12-23T06:15:39.214Z","elapsedMs":76.3138999999992,"stage":"scout","taskId":"360dc771-352f-44db-889b-f9aec5dd72d8","status":"started"}
+{"runId":"0d6a9f19-5e2f-4e9d-a451-0cc8874bf632","at":"2026-12-23T06:15:39.236Z","elapsedMs":98.1273999999994,"stage":"scout","taskId":"360dc771-352f-44db-889b-f9aec5dd72d8","status":"completed"}
+{"runId":"0d6a9f19-5e2f-4e9d-a451-0cc8874bf632","at":"2026-12-23T06:15:39.257Z","elapsedMs":119.52030000000013,"stage":"investigator","taskId":"775987ac-df3c-471c-9e93-8e6e512c2871","status":"started"}
+{"runId":"0d6a9f19-5e2f-4e9d-a451-0cc8874bf632","at":"2026-12-23T06:15:39.278Z","elapsedMs":139.67219999999907,"stage":"investigator","taskId":"775987ac-df3c-471c-9e93-8e6e512c2871","status":"completed"}
+{"runId":"0d6a9f19-5e2f-4e9d-a451-0cc8874bf632","at":"2026-12-23T06:15:39.314Z","elapsedMs":176.11629999999968,"status":"succeeded","summary":{"sources":8,"configurations":2,"candidates":0,"findings":[]}}

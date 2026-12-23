@@ -1,0 +1,26 @@
+{
+  "name": "aizen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=1 tests/*/*.test.ts",
+    "doctor": "node src/cli/doctor.ts",
+    "inspect": "node src/cli/inspect.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "@future-agi/omega-memory": "1.9.0",
+    "@future-agi/omega-sdk": "1.9.0"
+  },
+  "devDependencies": {
+    "@future-agi/omega": "1.9.0",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}
