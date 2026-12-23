@@ -3,6 +3,8 @@ dist/
 build/
 coverage/
 .aizen/
+runs/nightshift/
+reports/nightshift/
 .omega/
 .env*
 !.env.example

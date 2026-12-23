@@ -9,7 +9,11 @@ import { evaluate } from '../policies/risk.ts';
 import { openQueue, type Queue, type Task } from '../persistence/intelligence.ts';
 import { hash, now } from '../persistence/ledger.ts';
 
-type Options = { root: string; head: string; sonar: (head: string) => Promise<SonarReport>; model?: Model; retry?: boolean };
+import { ProviderFailure } from '../integrations/tirion/reasoner.ts';
+
+export type Options = { root: string; head: string; sonar: (head: string) => Promise<SonarReport>; model?: Model; retry?: boolean;
+  reserve?: (task: Task, stage: string) => string | undefined;
+  retryTransient?: boolean; freshOnly?: boolean; skip?: (task: Task) => boolean };
 type Packet = { runId: string; revision: string; findings?: Candidate[]; sonar?: string; count?: number;
   contextHash?: string; taskId?: string; state?: string; error?: string; risk?: string };
 
@@ -42,7 +46,11 @@ function stages(options: Options, queue: Queue, runId: string, revision: string)
       transition(task, task.decision.level === 'BLOCKED' ? 'BLOCKED' : 'DISCOVERED');
     }
     const retry = options.retry && tasks.find(item => item.state === 'FAILED' && item.failures < 3);
-    const task = retry || tasks.find(item => ['DISCOVERED','INVESTIGATED','PLANNED'].includes(item.state));
+    const pending = tasks.find(item => (item.state === 'DISCOVERED' && !options.skip?.(item)) ||
+      (!options.freshOnly && ['INVESTIGATED','PLANNED'].includes(item.state)));
+    const transient = options.retryTransient && tasks.find(item => item.state === 'FAILED' && item.failures < 2 &&
+      ['RATE_LIMITED','WORKER_TIMEOUT','WORKER_FAILED','INTERRUPTED'].includes(item.error ?? ''));
+    const task = retry || pending || transient;
     return { runId, revision, count: tasks.length, sonar: packet.sonar!, ...(task ? {
       taskId: task.id, contextHash: hash(JSON.stringify(collectContext(root, task.finding))) } : {}) };
   }
@@ -65,6 +73,8 @@ function stages(options: Options, queue: Queue, runId: string, revision: string)
     const data = { finding: task.finding, context, previous: task.previous };
     if (planning && !task.investigation) throw new Error('Missing investigation');
     const prompt = request(data, planning ? task.investigation : undefined);
+    const deferred = options.reserve?.(task, prompt.stage);
+    if (deferred) return { ...packet, error: deferred };
     delete task.error;
     transition(task, planning ? 'PLANNING' : 'INVESTIGATING');
     try {
@@ -73,7 +83,8 @@ function stages(options: Options, queue: Queue, runId: string, revision: string)
       if (planning) task.plan = validatePlan(answer.output, task.finding);
       else task.investigation = validateInvestigation(answer.output, data);
     } catch (error) {
-      task.error = error instanceof InvalidOutput ? 'INVALID_MODEL_OUTPUT' : 'MODEL_UNAVAILABLE';
+      task.error = error instanceof ProviderFailure ? error.reason : 'MODEL_UNAVAILABLE';
+      if (error instanceof InvalidOutput) task.error = 'INVALID_MODEL_OUTPUT';
       task.failures++;
       transition(task, 'FAILED', { stage: prompt.stage, reason: task.error });
       return { ...packet, error: task.error };

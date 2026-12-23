@@ -15,17 +15,29 @@ function environment(command: string) {
   return env;
 }
 
-// Select only a named Codex OAuth profile. Never pass keys, credentials or a fallback API provider.
-function subscription(command: string, cwd: string): string | undefined {
-  const result = spawnSync(command, ['auth', 'status', '--json'], { cwd, shell: false, windowsHide: true,
-    env: environment(command), timeout: 10000, maxBuffer: 512 * 1024, encoding: 'utf8' });
-  if (result.status !== 0) return undefined;
-  const statuses: unknown = JSON.parse(result.stdout).data?.statuses;
-  if (!Array.isArray(statuses)) return undefined;
-  const profiles = statuses.filter(row => row?.provider === 'openai-codex' && row.oauth_configured === true &&
-    typeof row.profile === 'string' && /^[a-zA-Z0-9][\w.-]{0,63}$/.test(row.profile) &&
-    !['error','not_configured','disabled'].includes(row.status));
-  return profiles.length === 1 ? profiles[0].profile : undefined;
+export class ProviderFailure extends Error {
+  readonly reason: string;
+  constructor(reason: 'RATE_LIMITED' | 'AUTH_REQUIRED' | 'WORKER_TIMEOUT' | 'WORKER_FAILED' |
+    'INVALID_RESULT' | 'SCHEMA_REJECTED' | 'OUTPUT_LIMIT' | 'NESTED_SESSION' | 'TIRION_NOT_FOUND' | 'INCOMPLETE') {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+export function subscriptionVisible(report: unknown) {
+  const rows = (report as { data?: { statuses?: unknown } } | null)?.data?.statuses;
+  return Array.isArray(rows) && rows.some(row => row?.status === 'ok' &&
+    (row.profile === 'chatgpt' || row.provider === 'chatgpt' ||
+      (['openai-codex','openai_codex'].includes(row.provider) && (row.oauth_configured || row.file_backed))));
+}
+
+// Credential metadata is diagnostic only; the default route must answer the structured probe.
+function subscription(command: string, cwd: string) {
+  const result = spawnSync(command, ['auth', 'status', 'chatgpt', '--json'], { cwd, shell: false, windowsHide: true,
+    env: environment(command), input: '\n', timeout: 20000, killSignal: 'SIGKILL', maxBuffer: 512 * 1024, encoding: 'utf8' });
+  if (result.error && 'code' in result.error && result.error.code === 'ETIMEDOUT') return 'AUTH_STATUS_TIMEOUT';
+  if (!result.stdout?.trim()) return 'AUTH_STATUS_FAILED';
+  return subscriptionVisible(JSON.parse(result.stdout)) ? 'PROFILE_VISIBLE_NOT_PROBED' : 'PROFILE_NOT_VISIBLE';
 }
 
 export function readiness() {
@@ -33,22 +45,24 @@ export function readiness() {
   if (!command) return 'TIRION_NOT_FOUND';
   const cwd = mkdtempSync(join(tmpdir(), 'aizen-auth-'));
   try {
-    return subscription(command, cwd) ? 'OAUTH_VISIBLE_NOT_PROBED' : 'MODEL_UNAVAILABLE';
-  } catch { return 'MODEL_UNAVAILABLE'; }
+    return subscription(command, cwd);
+  } catch { return 'AUTH_STATUS_INVALID'; }
   finally { rmSync(cwd, { recursive: true, force: true }); }
 }
 
-export function argumentsFor(request: Request, profile: string) {
-  return ['--prompt', '-', '--in-process', '--ephemeral', '--mode', 'build', '--build-provider-profile', profile,
+export function argumentsFor(request: Request, _profile?: string) {
+  return ['--prompt', '-', '--in-process', '--ephemeral',
     '--access', 'manual', '--prompt-permission-mode', 'fail-on-ask', '--deny-tool', '*', '--no-subagents',
     '--no-memory-auto-save', '--max-model-requests', '1', '--max-output-tokens', '3000', '--timeout', '90',
     '--format', 'result-json', '--output-schema', JSON.stringify(request.schema), '--output-schema-retries', '0'];
 }
 
 export function decodeResult(text: string) {
-  const result = JSON.parse(text);
+  let result;
+  try { result = JSON.parse(text.trim()); } catch { throw new ProviderFailure('INVALID_RESULT'); }
+  if (result?.structured_output_error) throw new ProviderFailure('SCHEMA_REJECTED');
   if (result?.schema_version !== 1 || result.exit_code !== 0 || result.outcome?.status !== 'completed' ||
-    result.structured_output_error || !result.structured_output || result.incomplete) throw new Error('MODEL_UNAVAILABLE');
+    !result.structured_output || result.incomplete?.reason) throw new ProviderFailure('INCOMPLETE');
   const usage: Record<string, number> = {};
   for (const key of ['model_steps','input_tokens','output_tokens']) {
     const count = result[key] ?? result.usage?.[key];
@@ -57,13 +71,20 @@ export function decodeResult(text: string) {
   return { output: result.structured_output as unknown, usage };
 }
 
+export function classifyFailure(text: string) {
+  if (/rate[_ -]?limit|\b429\b|quota|usage limit|too many requests/i.test(text)) return new ProviderFailure('RATE_LIMITED');
+  if (/not authenticated|sign[- ]?in|unauthorized|\b401\b|oauth|login required/i.test(text)) return new ProviderFailure('AUTH_REQUIRED');
+  if (/timed?[_ -]?out/i.test(text)) return new ProviderFailure('WORKER_TIMEOUT');
+  if (/schema[_ -]?(validation|error|failed)|structured_output_error"\s*:\s*"/i.test(text)) return new ProviderFailure('SCHEMA_REJECTED');
+  return new ProviderFailure('WORKER_FAILED');
+}
+
 export const tirion: Model = async request => {
   const command = resolveExecutable('tirion');
-  if (!command || process.env.TIRION_SANDBOX || process.env.OMEGA_SUBAGENT_DEPTH) throw new Error('MODEL_UNAVAILABLE');
+  if (!command) throw new ProviderFailure('TIRION_NOT_FOUND');
+  if (process.env.TIRION_SANDBOX || process.env.OMEGA_SUBAGENT_DEPTH) throw new ProviderFailure('NESTED_SESSION');
   const root = mkdtempSync(join(tmpdir(), 'aizen-reasoning-'));
   try {
-    const profile = subscription(command, root);
-    if (!profile) throw new Error('MODEL_UNAVAILABLE');
     const timeoutMs = 100_000;
     const maxOutputBytes = 128 * 1024;
     const sandbox = new LocalSandbox({ root, mode: 'local', commandAllowlist: [command], inheritEnv: false,
@@ -71,21 +92,25 @@ export const tirion: Model = async request => {
     const supervisor = new SubagentSupervisor({ runner: new CommandSubagentRunner(), maxConcurrent: 1 });
     try {
       let stdout = '';
-      const session = await supervisor.start({ sandbox, task: `AIZEN ${request.stage}`, stdin: request.prompt,
+      let diagnostic = '';
+      const session = await supervisor.start({ sandbox, task: `AIZEN ${request.stage}`, stdin: `${request.prompt}\n`,
         traceValueFree: true, previewChars: 1,
         profile: { id: 'reasoner', name: 'Read-only Tirion', runtime: 'custom', command,
-          args: argumentsFor(request, profile), cwd: '.', timeoutMs },
+          args: argumentsFor(request), cwd: '.', timeoutMs },
+        onStderrChunk(chunk) { diagnostic = (diagnostic + chunk).slice(-4096); },
         onStdoutChunk(chunk) {
           if (stdout.length <= maxOutputBytes) stdout += chunk;
         },
       });
       const result = await supervisor.wait(session.id);
-      if (result.status !== 'succeeded' || Buffer.byteLength(stdout) > maxOutputBytes) throw new Error('MODEL_UNAVAILABLE');
+      if (result.status === 'timed_out') throw new ProviderFailure('WORKER_TIMEOUT');
+      if (Buffer.byteLength(stdout) > maxOutputBytes) throw new ProviderFailure('OUTPUT_LIMIT');
+      if (result.status !== 'succeeded') throw classifyFailure(diagnostic + stdout);
       return decodeResult(stdout);
     } finally {
       supervisor.dispose();
       await sandbox.dispose();
     }
-  } catch { throw new Error('MODEL_UNAVAILABLE'); }
+  } catch (error) { throw error instanceof ProviderFailure ? error : new ProviderFailure('WORKER_FAILED'); }
   finally { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); }
 };

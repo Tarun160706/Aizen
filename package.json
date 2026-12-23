@@ -18,7 +18,10 @@
     "preflight": "node src/cli/intelligence.ts preflight",
     "sonar": "node src/cli/intelligence.ts sonar",
     "investigate": "node src/cli/intelligence.ts investigate",
-    "tasks": "node src/cli/intelligence.ts tasks"
+    "tasks": "node src/cli/intelligence.ts tasks",
+    "pilot": "node src/cli/intelligence.ts pilot",
+    "nightshift": "node src/cli/intelligence.ts nightshift",
+    "report": "node src/cli/intelligence.ts report"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",

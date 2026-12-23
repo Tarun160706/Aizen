@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { request, validateInvestigation, validatePlan, type Evidence, type Investigation, type Plan } from '../../src/agents/reasoning.ts';
-import { argumentsFor, decodeResult } from '../../src/integrations/tirion/reasoner.ts';
+import { argumentsFor, classifyFailure, decodeResult, subscriptionVisible } from '../../src/integrations/tirion/reasoner.ts';
 import { evaluate, sensitive } from '../../src/policies/risk.ts';
 
 const data: Evidence = { finding: { category: 'documentation-link', files: ['README.md'], severity: 'low',
@@ -12,6 +12,26 @@ const analysis: Investigation = { rootCause: 'Missing local file', citation: '1:
 const plan: Plan = { summary: 'Correct link', allowedFiles: ['README.md'], expectedBehavior: 'Link resolves',
   risk: 'LOW_RISK', regressionTests: ['Check local target'], verificationCommands: ['npm.cmd test'], rollback: 'Revert patch',
   impact: 'Usable link', humanReview: false };
+
+test('ChatGPT profile is independent of an unconfigured canonical Codex entry', () => {
+  const canonical = { provider: 'openai-codex', status: 'not_configured' };
+  const chat = { provider: 'openai_codex', profile: 'chatgpt', status: 'ok', file_backed: true };
+  assert.equal(subscriptionVisible({ data: { statuses: [canonical, chat] } }), true);
+  assert.equal(subscriptionVisible({ data: { statuses: [canonical] } }), false);
+  assert.equal(subscriptionVisible(null), false);
+  const args = argumentsFor(request(data));
+  assert.ok(!args.includes('--build-provider-profile') && !args.includes('--build-base-model'));
+  assert.equal(args[args.indexOf('--max-model-requests') + 1], '1');
+});
+
+test('only completed structured responses pass and diagnostics discard sensitive text', () => {
+  assert.throws(() => decodeResult('READY'), /INVALID_RESULT/);
+  assert.throws(() => decodeResult('{"schema_version":1,"exit_code":0,"outcome":{"status":"completed"}}'), /INCOMPLETE/);
+  assert.throws(() => decodeResult('{"structured_output_error":"private"}'), /SCHEMA_REJECTED/);
+  assert.equal(classifyFailure('429 private canary').message, 'RATE_LIMITED');
+  assert.equal(classifyFailure('OAuth sign-in expired').message, 'AUTH_REQUIRED');
+  assert.equal(classifyFailure('private detail').message, 'WORKER_FAILED');
+});
 
 test('strict investigator schema rejects invented evidence, excess keys and unsupported certainty', () => {
   assert.deepEqual(validateInvestigation(analysis, data), analysis);

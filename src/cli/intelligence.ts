@@ -6,9 +6,10 @@ import { AgentWorkflowRunner } from '@future-agi/omega-core';
 import { resolveExecutable } from './executables.ts';
 import { intelligenceRevision } from '../agents/discovery.ts';
 import { probe } from '../agents/reasoning.ts';
-import { readiness, tirion } from '../integrations/tirion/reasoner.ts';
+import { ProviderFailure, readiness, tirion } from '../integrations/tirion/reasoner.ts';
 import { sonar, SonarError } from '../integrations/sonar/client.ts';
 import { openQueue } from '../persistence/intelligence.ts';
+import { launch, showShift } from './shift.ts';
 import { pilot } from '../orchestration/intelligence.ts';
 
 function git(args: string[]) {
@@ -20,10 +21,13 @@ function git(args: string[]) {
 }
 const root = process.cwd();
 const [action, ...flags] = process.argv.slice(2);
-const model = flags.includes('--model');
-const head = git(['rev-parse','HEAD']);
-const clean = git(['--no-optional-locks','-c','core.fsmonitor=false','status','--porcelain','--untracked-files=normal']) === '';
-const comparable = clean && head && /^[a-f0-9]{40}$/.test(head) ? head : '';
+const model = flags.includes('--model') || action === 'pilot';
+function checkout() {
+  const head = git(['rev-parse','HEAD']);
+  const clean = git(['--no-optional-locks','-c','core.fsmonitor=false','status','--porcelain','--untracked-files=normal']) === '';
+  return { head, comparable: clean && head && /^[a-f0-9]{40}$/.test(head) ? head : '' };
+}
+const { head, comparable } = checkout();
 
 function tasks() {
   const queue = openQueue(root);
@@ -68,8 +72,8 @@ async function preflight() {
       const { output } = await tirion(probe);
       if (JSON.stringify(output) !== '{"status":"READY"}') throw new Error();
       console.log('Tirion structured model probe: READY');
-    } catch {
-      console.log('Tirion structured model probe: MODEL_UNAVAILABLE');
+    } catch (error) {
+      console.log('Tirion structured model probe:', error instanceof ProviderFailure ? error.reason : 'INVALID_PROBE_RESPONSE');
       process.exitCode = 2;
     }
   }
@@ -81,8 +85,15 @@ async function main() {
   if (action === 'tasks') return tasks();
   if (action === 'sonar') return remote();
   if (action === 'preflight') return preflight();
-  if (action !== 'investigate') throw new Error();
-  const result = await pilot({ root, head: comparable, sonar, ...(model ? { model: tirion } : {}), retry: flags.includes('--retry') });
+  if (action === 'nightshift') return launch(root, flags, () => checkout().comparable);
+  if (action === 'report') return showShift(root, true);
+  if (action !== 'investigate' && action !== 'pilot') throw new Error();
+  const result = await pilot({ root, head: comparable, sonar, ...(model ? { model: tirion } : {}),
+    freshOnly: action === 'pilot', retry: flags.includes('--retry') });
+  if (action === 'pilot' && !result.taskId) {
+    console.log('No fresh eligible finding; no model calls made.');
+    process.exitCode = 2;
+  }
   console.log(`Omega ${result.runId} · ${result.steps.join(' → ')}`);
   console.log(`Sonar: ${result.sonar} · ${result.count} findings · ${result.state} ${result.error ?? ''}`);
   if (!model) console.log('Model disabled. Use --model in an independent terminal.');
