@@ -1,0 +1,475 @@
+{
+  "id": "c25f2a8c-3fdd-4323-8731-56c837f258d2",
+  "started": 1798028164379,
+  "updated": 1798049764379,
+  "deadline": 1798049764379,
+  "next": 1798049835960,
+  "cooldown": 0,
+  "status": "COMPLETED",
+  "activity": "idle",
+  "ms": {
+    "processing": 135293,
+    "monitoring": 115186,
+    "idle": 21349521,
+    "downtime": 0
+  },
+  "completedEvidence": {
+    "39d7d482e63b2bca82d37c50cc470cd2d895a5bfac824ba63229ba85e4241fb0": "876df8d195a79e61f37f1d72a6f85bb67259a5797f38642c383f4923b85a1e70",
+    "369631812f7be452a342a2605c90045686dd8a7865958e7568e03cd19598d2ca": "319d35909b4f2cfc11836733b23813268444e19cbd6c93c128234b10e8c9390e",
+    "c14f6a6a9ce84b367d65a39d809b01cccfccfbeb02bd9396b72cde2fcba40d75": "9277ddf0eb79a02a6ed3ee17aa991efe14c2b51595369a9caf58ee571a81f1e2",
+    "75d153a53ac367b99b6eab17dc0560422d839e86c35fb21b7b5aa5cc5cdb032a": "8c63cfb866562e91d5ce45d07e9cc342de5952b32c902bdd9a3ecc0e50a5152d",
+    "07da876041b6207dcf5cf84d22ad6bdb9c3201ee74e310d7e95a189665165e34": "6d1f5a59ffc87a84daa4b8f94dac6176e66b9948c0d366925e6b8f5b9eb9b6aa"
+  },
+  "limit": 12,
+  "reserved": 12,
+  "cycles": 42,
+  "failures": 0,
+  "degraded": "REQUEST_LIMIT",
+  "sonar": "OK",
+  "results": {
+    "bb523be7ec4e1ee3912db880ffd2cdd3490260a158748bf5e77fd5927f6ee788": {
+      "id": "39d7d482e63b2bca82d37c50cc470cd2d895a5bfac824ba63229ba85e4241fb0",
+      "fingerprint": "bb523be7ec4e1ee3912db880ffd2cdd3490260a158748bf5e77fd5927f6ee788",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "worker-lifecycle",
+        "files": [
+          "src/integrations/omega/worker.ts",
+          "tests/integration/worker.test.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.55,
+        "confirmed": false,
+        "evidence": "src/integrations/omega/worker.ts:32 RangeError branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "verification": "Review assertions and exercise this branch in isolation before proposing a regression test."
+      },
+      "state": "BLOCKED",
+      "failures": 0,
+      "previous": null,
+      "decision": {
+        "level": "BLOCKED",
+        "reasons": [
+          "Protected credentials, access, dependencies, data or infrastructure",
+          "Scope spans 2 files",
+          "Evidence is a hypothesis or uncertain",
+          "Potential persistent or external side effects",
+          "Investigation uncertainty or missing evidence",
+          "Planner requested human review"
+        ]
+      },
+      "investigation": {
+        "rootCause": "Potential coverage gap: runWorker rejects non-integer timeouts and values outside 1–5000 ms before worker initialization. The supplied test excerpt does not establish whether this validation branch is exercised.",
+        "evidence": "src/integrations/omega/worker.ts:32 RangeError branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "citation": "32:   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 5000) throw new RangeError('Invalid worker timeout');",
+        "impact": "If untested, regressions in timeout validation could allow invalid values or reject valid boundaries without detection. No runtime defect is established.",
+        "confidence": 0.55,
+        "approach": "Review the complete worker tests for rejection assertions, including assertions matching RangeError without its message. Exercise timeout validation directly through runWorker and verify that invalid inputs do not start a worker.",
+        "missingEvidence": "The complete test file, branch coverage results, and isolated execution results are unavailable. Absence of the exact error message does not establish missing coverage.",
+        "regressionTests": [
+          "Assert that timeoutMs values of 0 and -1 reject with RangeError.",
+          "Assert that timeoutMs of 5001 rejects with RangeError.",
+          "Assert that fractional, NaN, and infinite timeouts reject with RangeError.",
+          "Verify that 1 and 5000 pass timeout validation.",
+          "Verify invalid timeouts never invoke onStart.",
+          "Verify a valid invocation after an invalid timeout is not blocked by stale busy state."
+        ]
+      },
+      "plan": {
+        "summary": "Potential timeout-validation coverage gap at worker.ts:32. Missing error-message text does not establish missing coverage. Review existing assertions before adding tests. No production change is justified.",
+        "allowedFiles": [
+          "tests/integration/worker.test.ts"
+        ],
+        "expectedBehavior": "runWorker rejects non-integer timeouts and values outside 1–5000 ms with RangeError before worker initialization. Valid boundaries pass validation, and rejected calls leave worker availability unchanged.",
+        "risk": "LOW_RISK",
+        "regressionTests": [
+          "Review existing rejection assertions, including those matching RangeError without its message. Add only missing cases.",
+          "Assert rejection with RangeError for 0, -1 and 5001.",
+          "Assert rejection with RangeError for fractional values, NaN and infinities.",
+          "Assert invalid timeouts never invoke onStart.",
+          "Verify 1 and 5000 pass validation without requiring the worker to finish within 1 ms.",
+          "Verify a valid invocation after rejection is not blocked by stale busy state."
+        ],
+        "verificationCommands": [
+          "npm.cmd run typecheck",
+          "npm.cmd test"
+        ],
+        "rollback": "Remove only the newly added regression tests. Leave production code unchanged.",
+        "impact": "Improves detection of timeout-validation regressions if the coverage gap is confirmed. No runtime defect is established. Complete test coverage and execution results remain unavailable. No commands were executed or files modified.",
+        "humanReview": true
+      }
+    },
+    "7fa0c33b06044f16ce91b9de3a9672f242ece807dbfa2885c32a2360f8772e0f": {
+      "id": "fa6d9d2d71e742880db31dfd8117b6085a8a00cd19c3dd64f597d5f60136df5b",
+      "fingerprint": "7fa0c33b06044f16ce91b9de3a9672f242ece807dbfa2885c32a2360f8772e0f",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "recovery-edge",
+        "files": [
+          "src/orchestration/inspection.ts",
+          "tests/integration/omega.test.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.55,
+        "confirmed": false,
+        "evidence": "src/orchestration/inspection.ts:40 Error branch; no exact error text in 2 related test file(s). Coverage is unknown.",
+        "verification": "Review assertions and exercise this branch in isolation before proposing a regression test."
+      },
+      "state": "FAILED",
+      "failures": 1,
+      "previous": null,
+      "decision": {
+        "level": "HIGH_RISK",
+        "reasons": [
+          "Scope spans 2 files",
+          "Evidence is a hypothesis or uncertain",
+          "1 prior failed attempt(s)",
+          "No complete validated investigation and plan"
+        ]
+      },
+      "error": "INVALID_MODEL_OUTPUT"
+    },
+    "e2cde0af53771435ce8598accdd7e074c86aff0a87ea283fead20d0f3cd83fd1": {
+      "id": "369631812f7be452a342a2605c90045686dd8a7865958e7568e03cd19598d2ca",
+      "fingerprint": "e2cde0af53771435ce8598accdd7e074c86aff0a87ea283fead20d0f3cd83fd1",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "recovery-edge",
+        "files": [
+          "src/orchestration/intelligence.ts",
+          "tests/integration/intelligence.test.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.55,
+        "confirmed": false,
+        "evidence": "src/orchestration/intelligence.ts:30 Error branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "verification": "Review assertions and exercise this branch in isolation before proposing a regression test."
+      },
+      "state": "BLOCKED",
+      "failures": 0,
+      "previous": null,
+      "decision": {
+        "level": "BLOCKED",
+        "reasons": [
+          "Protected credentials, access, dependencies, data or infrastructure",
+          "Scope spans 2 files",
+          "Evidence is a hypothesis or uncertain",
+          "Potential persistent or external side effects",
+          "Investigation uncertainty or missing evidence",
+          "Planner requested human review"
+        ]
+      },
+      "investigation": {
+        "rootCause": "Potential coverage gap: checkRevision throws STALE_REVISION when the current revision differs from the expected revision. The supplied test excerpt does not establish whether this guard or its recovery behavior is tested. No implementation defect is confirmed.",
+        "evidence": "src/orchestration/intelligence.ts:30 Error branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "citation": "30:     if (intelligenceRevision(root) !== revision) throw new Error('STALE_REVISION');",
+        "impact": "A regression in stale-revision detection could allow outdated findings to reach queue synchronization or interrupt processing unexpectedly. Neither outcome is demonstrated by the supplied evidence.",
+        "confidence": 0.55,
+        "approach": "Review complete integration test assertions and isolate the revision mismatch path. Verify that selection stops before queue synchronization and determine how the caller handles the error before recommending implementation changes.",
+        "missingEvidence": "The integration test excerpt ends before its test body. Complete assertions, caller error handling, branch coverage, and observed behavior during a revision mismatch are unavailable. Absence of the exact error text does not establish missing coverage.",
+        "regressionTests": [
+          "Change the revision before selection and assert that STALE_REVISION is thrown.",
+          "Verify that a revision mismatch prevents queue synchronization and task transitions during selection.",
+          "Verify that matching revisions permit normal selection and queue synchronization.",
+          "Verify that a subsequent run using the current revision can proceed after a stale-revision failure."
+        ]
+      },
+      "plan": {
+        "summary": "Review existing integration assertions and caller error handling before confirming a coverage gap. If coverage is missing, add focused regression tests for stale-revision detection. Preserve production behavior unless a defect is reproduced and reviewed.",
+        "allowedFiles": [
+          "src/orchestration/intelligence.ts",
+          "tests/integration/intelligence.test.ts"
+        ],
+        "expectedBehavior": "A revision mismatch triggers STALE_REVISION before selection synchronizes the queue or transitions tasks. Matching revisions permit normal selection. Confirm the caller's recovery contract before asserting externally observable error behavior.",
+        "risk": "LOW_RISK",
+        "regressionTests": [
+          "Review existing assertions for equivalent stale-revision coverage.",
+          "Simulate a revision mismatch before selection and verify the guard triggers.",
+          "Verify stale selection performs no queue synchronization or task transitions.",
+          "Verify matching revisions allow normal selection.",
+          "Verify a subsequent run with the current revision can proceed, subject to the confirmed recovery contract."
+        ],
+        "verificationCommands": [
+          "npm.cmd run typecheck",
+          "npm.cmd test",
+          "npm.cmd run build"
+        ],
+        "rollback": "Revert only the newly added regression tests and any separately reviewed production changes. No persistent configuration changes are proposed.",
+        "impact": "Improves confidence that outdated findings cannot enter queue synchronization. No implementation defect or missing coverage is confirmed. No files were changed or commands executed.",
+        "humanReview": true
+      }
+    },
+    "98523d17d19e8498ba86fc16ffd7436e873e234babbe6eaf9c98b0d53b9df8c7": {
+      "id": "c14f6a6a9ce84b367d65a39d809b01cccfccfbeb02bd9396b72cde2fcba40d75",
+      "fingerprint": "98523d17d19e8498ba86fc16ffd7436e873e234babbe6eaf9c98b0d53b9df8c7",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "recovery-edge",
+        "files": [
+          "src/orchestration/nightshift.ts",
+          "tests/integration/nightshift.test.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.55,
+        "confirmed": false,
+        "evidence": "src/orchestration/nightshift.ts:113 Error branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "verification": "Review assertions and exercise this branch in isolation before proposing a regression test."
+      },
+      "state": "BLOCKED",
+      "failures": 0,
+      "previous": null,
+      "decision": {
+        "level": "BLOCKED",
+        "reasons": [
+          "Protected credentials, access, dependencies, data or infrastructure",
+          "Scope spans 2 files",
+          "Evidence is a hypothesis or uncertain",
+          "Investigation uncertainty or missing evidence",
+          "Planner requested human review"
+        ]
+      },
+      "investigation": {
+        "rootCause": "A potential test coverage gap exists around the shift option validation at lines 112–113. The implementation explicitly rejects invalid durations and limits, but the supplied test excerpt does not establish whether this rejection is covered. No implementation defect is confirmed.",
+        "evidence": "src/orchestration/nightshift.ts:113 Error branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "citation": "113:     !Number.isInteger(limit) || limit < 0 || limit > 100) throw new Error('INVALID_SHIFT_OPTIONS');",
+        "impact": "If validation lacks regression coverage, future changes could silently accept invalid shift options or reject valid boundary values. No current runtime failure is demonstrated.",
+        "confidence": 0.55,
+        "approach": "Review the complete test suite for direct and indirect rejection assertions. If coverage is absent, add parameterized tests for invalid options and valid boundaries. Preserve the existing validation behavior.",
+        "missingEvidence": "The supplied test excerpt contains setup code but no relevant assertions. Complete test contents, branch coverage results, and isolated validation outcomes are unavailable. Absence of an exact error string does not establish missing coverage.",
+        "regressionTests": [
+          "Assert rejection with INVALID_SHIFT_OPTIONS for zero and negative durations.",
+          "Assert rejection for fractional, unsafe integer, NaN, and infinite durations.",
+          "Assert rejection for durations exceeding 24 hours.",
+          "Assert rejection for negative, fractional, NaN, infinite, and greater-than-100 limits.",
+          "Verify valid duration boundaries of 1 millisecond and 24 hours and limit boundaries of 0 and 100 pass validation.",
+          "Verify invalid options are rejected before acquiring ownership or creating shift state."
+        ]
+      },
+      "plan": {
+        "summary": "Potential validation coverage gap, not a confirmed defect. Review existing assertions and add only missing regression cases. Preserve production behavior.",
+        "allowedFiles": [
+          "tests/integration/nightshift.test.ts"
+        ],
+        "expectedBehavior": "Nightshift rejects invalid durations and limits with INVALID_SHIFT_OPTIONS before acquiring ownership or creating shift state. Durations from 1 millisecond through 24 hours and integer limits from 0 through 100 remain valid.",
+        "risk": "LOW_RISK",
+        "regressionTests": [
+          "Check rejection of zero, negative, fractional, unsafe, NaN and infinite durations.",
+          "Check rejection of durations exceeding 24 hours.",
+          "Check rejection of negative, fractional, NaN, infinite and greater-than-100 limits.",
+          "Verify valid duration and limit boundaries using the existing controlled clock.",
+          "Verify invalid options do not acquire ownership or create shift state."
+        ],
+        "verificationCommands": [
+          "npm.cmd run typecheck",
+          "npm.cmd test"
+        ],
+        "rollback": "Remove only the newly added regression tests. No production changes are proposed.",
+        "impact": "Improves protection against validation regressions if coverage is missing. Existing coverage and isolated branch outcomes remain unverified. Human review is required before implementation. No commands were executed.",
+        "humanReview": true
+      }
+    },
+    "0fc706e39ee39c8a49480b2aafe5615addc0a21a2f9917520982f662e0996490": {
+      "id": "1bccc9dc0c4baa8bece81b34eb0002071a0278fdacdd9642d9a976bda066786b",
+      "fingerprint": "0fc706e39ee39c8a49480b2aafe5615addc0a21a2f9917520982f662e0996490",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "recovery-edge",
+        "files": [
+          "src/persistence/ledger.ts",
+          "tests/integration/recovery.test.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.55,
+        "confirmed": false,
+        "evidence": "src/persistence/ledger.ts:32 Error branch; no exact error text in 1 related test file(s). Coverage is unknown.",
+        "verification": "Review assertions and exercise this branch in isolation before proposing a regression test."
+      },
+      "state": "FAILED",
+      "failures": 1,
+      "previous": null,
+      "decision": {
+        "level": "HIGH_RISK",
+        "reasons": [
+          "Scope spans 2 files",
+          "Evidence is a hypothesis or uncertain",
+          "1 prior failed attempt(s)",
+          "Potential persistent or external side effects",
+          "No complete validated investigation and plan"
+        ]
+      },
+      "error": "INVALID_MODEL_OUTPUT"
+    },
+    "5278d23d41d3531d977ee5f2fc8a1519190a9b28123aeefc74a1c96afe391677": {
+      "id": "75d153a53ac367b99b6eab17dc0560422d839e86c35fb21b7b5aa5cc5cdb032a",
+      "fingerprint": "5278d23d41d3531d977ee5f2fc8a1519190a9b28123aeefc74a1c96afe391677",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "recovery-edge",
+        "files": [
+          "src/persistence/run.ts",
+          "tests/integration/omega.test.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.55,
+        "confirmed": false,
+        "evidence": "src/persistence/run.ts:11 Error branch; no exact error text in 2 related test file(s). Coverage is unknown.",
+        "verification": "Review assertions and exercise this branch in isolation before proposing a regression test."
+      },
+      "state": "BLOCKED",
+      "failures": 0,
+      "previous": null,
+      "decision": {
+        "level": "BLOCKED",
+        "reasons": [
+          "Protected credentials, access, dependencies, data or infrastructure",
+          "Scope spans 2 files",
+          "Evidence is a hypothesis or uncertain",
+          "Potential persistent or external side effects",
+          "Investigation uncertainty or missing evidence",
+          "Planner requested human review"
+        ]
+      },
+      "investigation": {
+        "rootCause": "Unconfirmed coverage gap: databasePath explicitly rejects run IDs that do not match its lowercase UUID pattern. The supplied test excerpt does not demonstrate that this rejection branch is exercised. No implementation defect is established.",
+        "evidence": "src/persistence/run.ts:11 Error branch; no exact error text in 2 related test file(s). Coverage is unknown.",
+        "citation": "11:   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(runId)) throw new Error('Invalid run ID');",
+        "impact": "If this branch lacks coverage, regressions in malformed run ID rejection could go unnoticed during status lookup or run recovery. No current failure is demonstrated.",
+        "confidence": 0.55,
+        "approach": "Review existing assertions for direct and indirect validation coverage. Verify malformed IDs are rejected before database access and distinguish invalid IDs from valid but unknown runs. Preserve existing validation behavior.",
+        "missingEvidence": "Complete related test files, branch coverage results, and isolated execution results are unavailable. Absence of the exact error text does not establish missing coverage because tests may use generic exception assertions.",
+        "regressionTests": [
+          "Verify databasePath rejects an empty run ID with 'Invalid run ID'.",
+          "Verify malformed UUID lengths and separators are rejected.",
+          "Verify uppercase hexadecimal UUIDs are rejected under the current pattern.",
+          "Verify path traversal strings are rejected before database access.",
+          "Verify a valid lowercase UUID produces the expected SQLite path.",
+          "Verify openRun distinguishes malformed resume IDs from well-formed but nonexistent run IDs."
+        ]
+      },
+      "plan": {
+        "summary": "Unconfirmed test coverage gap, not a demonstrated implementation defect. Review existing assertions for direct and indirect coverage. If coverage is missing, add focused regression tests without changing production validation.",
+        "allowedFiles": [
+          "tests/integration/omega.test.ts"
+        ],
+        "expectedBehavior": "databasePath rejects malformed run IDs with 'Invalid run ID' before database access. Valid lowercase UUIDs produce the expected SQLite path. openRun distinguishes malformed resume IDs from valid but nonexistent runs.",
+        "risk": "LOW_RISK",
+        "regressionTests": [
+          "Reject empty run IDs.",
+          "Reject malformed UUID lengths and separators.",
+          "Reject uppercase hexadecimal UUIDs under the current validation rule.",
+          "Reject path traversal strings before database access.",
+          "Accept a valid lowercase UUID and return the expected SQLite path.",
+          "Distinguish invalid resume IDs from valid but nonexistent runs."
+        ],
+        "verificationCommands": [
+          "npm.cmd run typecheck",
+          "npm.cmd run build",
+          "npm.cmd test"
+        ],
+        "rollback": "Revert only the added regression tests and associated test imports. No production code or persisted data changes are proposed.",
+        "impact": "Additional coverage could detect future validation regressions affecting status lookup and run recovery. Existing coverage remains unknown. No changes were made or commands executed. Human review is required before implementation.",
+        "humanReview": true
+      }
+    },
+    "b0cf42df7e772f173e4fac82ece672f906dae155db8d3fde64bf336fd6aad6ec": {
+      "id": "07da876041b6207dcf5cf84d22ad6bdb9c3201ee74e310d7e95a189665165e34",
+      "fingerprint": "b0cf42df7e772f173e4fac82ece672f906dae155db8d3fde64bf336fd6aad6ec",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "input-validation",
+        "files": [
+          "src/integrations/omega/inspect-worker.ts"
+        ],
+        "severity": "low",
+        "confidence": 0.5,
+        "confirmed": false,
+        "evidence": "src/integrations/omega/inspect-worker.ts:12 Parsed external JSON without a visible type guard; validation may occur elsewhere.",
+        "verification": "Check the caller contract and test malformed JSON and incorrect field types."
+      },
+      "state": "REVIEW_REQUIRED",
+      "failures": 0,
+      "previous": null,
+      "decision": {
+        "level": "HIGH_RISK",
+        "reasons": [
+          "Evidence is a hypothesis or uncertain",
+          "No related test excerpt; coverage unknown",
+          "Potential persistent or external side effects",
+          "Investigation uncertainty or missing evidence",
+          "Planner requested human review"
+        ]
+      },
+      "investigation": {
+        "rootCause": "Line 12 directly destructures JSON.parse(input) without a visible shape guard. Malformed JSON or null can throw before the switch. Whether this violates the worker’s input contract is unconfirmed.",
+        "evidence": "src/integrations/omega/inspect-worker.ts:12 Parsed external JSON without a visible type guard; validation may occur elsewhere.",
+        "citation": "12: const { operation } = JSON.parse(input);",
+        "impact": "Invalid input may terminate the worker through an exception rather than controlled rejection. Unknown operations already result in exit code 1. No broader reliability impact is established.",
+        "confidence": 0.5,
+        "approach": "Review the caller’s input contract and supervision behavior. If controlled rejection is required, handle parsing failures and validate the parsed object and operation type before dispatch.",
+        "missingEvidence": "Caller implementation, upstream validation, expected error-handling contract, and tests demonstrating how the supervisor handles malformed or incorrectly typed input are unavailable.",
+        "regressionTests": [
+          "Malformed JSON produces the expected rejection behavior.",
+          "JSON null is rejected consistently.",
+          "Primitive and array inputs are rejected.",
+          "Missing or non-string operation values are rejected.",
+          "Unknown operations retain exit code 1.",
+          "Valid operations retain their existing behavior."
+        ]
+      },
+      "plan": {
+        "summary": "Unconfirmed input-validation finding at line 12. Require human review of the caller contract before changing behavior. If controlled rejection is required, catch JSON parsing failures and validate the decoded object and operation type before dispatch.",
+        "allowedFiles": [
+          "src/integrations/omega/inspect-worker.ts"
+        ],
+        "expectedBehavior": "Reject malformed JSON, null, arrays, primitives, and missing or non-string operation values with exit code 1 without dispatching. Preserve existing valid operations, unknown-operation rejection, input size limits, and supervision probes.",
+        "risk": "LOW_RISK",
+        "regressionTests": [
+          "Malformed JSON is rejected without an uncaught parsing exception.",
+          "JSON null is rejected consistently.",
+          "Primitive and array inputs are rejected.",
+          "Missing and non-string operation values are rejected.",
+          "Unknown operations retain exit code 1.",
+          "Valid operations and supervision probes retain existing behavior."
+        ],
+        "verificationCommands": [
+          "npm.cmd run typecheck",
+          "npm.cmd run build",
+          "npm.cmd test"
+        ],
+        "rollback": "Revert only the parsing and validation changes in inspect-worker.ts to restore the original behavior.",
+        "impact": "The proposed change would make invalid-input rejection predictable. Supervisor compatibility remains uncertain because caller and test evidence is unavailable. No broader reliability impact is established. No changes or verification were performed.",
+        "humanReview": true
+      }
+    },
+    "b285477212a8b3dcb20d0fe390d1fd57332d825cd1cf71926f19a50eca8963fb": {
+      "id": "62b654b460ddb8a19cd119c7bc30a8f99b4e9d9caec74416d6b51c3f8ab3d500",
+      "fingerprint": "b285477212a8b3dcb20d0fe390d1fd57332d825cd1cf71926f19a50eca8963fb",
+      "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+      "finding": {
+        "category": "sonar",
+        "severity": "MAJOR",
+        "confirmed": true,
+        "evidence": "src/agents/discovery.ts:175 typescript:S8786 (AaKi6ip-Gl5p6JeAF4vi)",
+        "files": [
+          "src/agents/discovery.ts"
+        ],
+        "confidence": 1,
+        "verification": "Reanalyse the changed revision and verify the issue key is resolved."
+      },
+      "state": "DISCOVERED",
+      "failures": 0,
+      "previous": null,
+      "decision": {
+        "level": "MEDIUM_RISK",
+        "reasons": [
+          "No complete validated investigation and plan"
+        ]
+      }
+    }
+  },
+  "revision": "8a822a77cc753d243667c58cfa70b7ffe3ec78900d20bb122a969b80c2c30a7c",
+  "count": 9,
+  "issues": 1,
+  "analysed": "7d7147a7bd94b976886ab0a7f614d0e88f755ba9",
+  "analysisDate": "2026-12-23T12:39:26+0000",
+  "repairsApplied": false
+}
