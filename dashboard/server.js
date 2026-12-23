@@ -1,13 +1,19 @@
 import { createServer } from 'node:http';
+import { resolveExecutable } from '../src/cli/executables.ts';
+import { dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { sonar } from '../src/integrations/sonar/client.ts';
 import { clean as sanitize, evidence } from './evidence.js';
 
 function engine(root) {
+  const executable = resolveExecutable('git');
+  if (!executable) return {};
   const git = (...args) =>
-    execFileSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-C', root, ...args], {
+    execFileSync(executable, ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-C', root, ...args], {
       encoding: 'utf8',
+      env: { PATH: dirname(executable) },
+      shell: false,
       windowsHide: true,
       timeout: 3000,
       stdio: ['ignore', 'pipe', 'ignore'],

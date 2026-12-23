@@ -299,5 +299,5 @@ setInterval(() => {
     render();
   }
 }, 1400);
-refresh();
-setInterval(refresh, 10000);
+await refresh();
+setInterval(() => { void refresh(); }, 10000);

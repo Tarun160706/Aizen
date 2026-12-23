@@ -8,7 +8,7 @@ const activities = ['processing', 'monitoring', 'idle', 'downtime'];
 const text = (x) => typeof x === 'string' && x.length <= 8192;
 export function clean(x) {
   if (text(x))
-    return /(?:bearer\s+|-----BEGIN .*PRIVATE KEY|(?:password|token|api[_-]?key|secret|authorization)\s*["']?\s*[:=]|gh[pousr]_|github_pat_|sk-[\w-]{15}|:\/\/[^/\s]+@|AKIA[A-Z0-9]{16})/i.test(
+    return /(?:bearer\s+|-----BEGIN .*PRIVATE KEY|(?:password|token|api[_-]?key|secret|authorization)\s*(?:["']\s*)?[:=]|gh[pousr]_|github_pat_|sk-[\w-]{15}|:\/\/[^/\s]+@|AKIA[A-Z0-9]{16})/i.test(
       x,
     )
       ? '[redacted]'
