@@ -7,9 +7,10 @@
     "node": ">=24.13.0"
   },
   "scripts": {
+    "dashboard": "node dashboard/server.js",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-concurrency=1 tests/*/*.test.ts",
+    "test": "node --test --test-concurrency=1 tests/*/*.test.ts tests/integration/dashboard.test.js",
     "doctor": "node src/cli/doctor.ts",
     "inspect": "node src/cli/inspect.ts",
     "status": "node src/cli/recovery.ts status",

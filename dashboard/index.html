@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AIZEN · Night shift</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <button id="menu" aria-label="Toggle navigation" aria-controls="rail">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h14M3 18h18" /></svg>
+      </button>
+      <strong
+        ><svg viewBox="0 0 40 40"><path d="M3 34 20 4l17 30H26l-6-11-6 11H3M12 28h16" /></svg>AIZEN</strong
+      ><span class="repo">/ &nbsp; Tarun160706_Aizen</span><span id="status">Connecting</span
+      ><small id="sync"></small><button id="present" title="Presentation mode (P)">Present</button
+      ><button id="full" aria-label="Fullscreen (F)">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
+      </button>
+    </header>
+    <aside id="rail">
+      <small>Autonomous Engineering Intelligence</small>
+      <nav></nav>
+      <footer>READ ONLY<br />10 s polling · IST</footer>
+    </aside>
+    <main>
+      <div id="tour" hidden>
+        <button id="prev">← Back</button><span></span><button id="next">Next →</button>
+      </div>
+      <div id="warning" role="status"></div>
+      <div id="page"></div>
+    </main>
+  </body>
+</html>
