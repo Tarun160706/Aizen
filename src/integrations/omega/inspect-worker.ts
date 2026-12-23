@@ -1,3 +1,4 @@
+import { alphabetical } from '../../shared/ordering.ts';
 import { lstat } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -16,7 +17,7 @@ switch (operation) {
     process.stdout.write(JSON.stringify({
       bytes: file.size,
       cwd: process.cwd(),
-      environment: Object.keys(process.env).filter(key => process.env[key]).sort(),
+      environment: Object.keys(process.env).filter(key => process.env[key]).toSorted(alphabetical),
     }));
     break;
   }

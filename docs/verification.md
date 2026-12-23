@@ -1,5 +1,14 @@
 # Verification record
 
+## SonarQube Cloud remediation — local verification
+
+Reported baseline: `Tarun160706_Aizen`, `main`, `119068344c242443a6b1e0e74f9f47eb2588219b`. **Remote reanalysis pending**; no updated rating, issue closure or quality gate is claimed.
+
+- `typescript:S2871` (two critical bugs): `src/agents/repository.ts` and `src/integrations/omega/inspect-worker.ts` used implicit UTF-16 sorting for filenames and environment names. Both now use the shared `en-US` locale comparator with explicit case handling and a code-unit tie-break for distinct equivalent strings. Revision hashing separately retains the exact Phase 1D code-unit order. Existing revision and checkpoint guards remain active.
+- `typescript:S4036` (minor vulnerability): `src/cli/doctor.ts` resolved Git and lookup helpers through inherited PATH. `src/cli/executables.ts` checks fixed absolute candidates, rejects noncanonical, nonregular and working-tree targets, and checks POSIX ownership and write permissions. Git runs shell-free with fixed arguments, restricted environment and a five-second timeout. Optional Tirion is detected without executing it. Windows assumes protected standard install directories; this is not binary signature or ACL verification.
+
+Windows Node 24.13.0: typecheck, build, tests, doctor, inspect and recovery demo exited 0. All 18 prior tests and four new tests passed (22 total, zero failures/skips). Coverage includes mixed case, Unicode ties, legacy revision bytes, worker environment order, unexpected and relative paths, missing candidates and PATH independence. [Inspection](../runs/23474e36-b8e1-4847-879a-895af07aac03.jsonl) persisted five checkpoints and two succeeded journal slots. [Pre-write recovery](../runs/recovery/a535c80d-0b46-4a0a-8411-1bb4976a57c6.jsonl) resumed only Investigator; [post-write recovery](../runs/recovery/a5f90bfb-129f-465a-97c0-cbe7beb72553.jsonl) quarantined the uncertain effect. Both recorded zero duplicate writes. Linux CI was not run locally.
+
 ## Phase 1D — Windows process recovery
 
 The separate `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd test`, `npm.cmd run doctor`, `npm.cmd run inspect` and three `npm.cmd run demo:recovery` commands each exited 0. Tests: 18 passed, none skipped or failed. The seven baseline tests remain unchanged. The six worker tests verified restricted environment and cwd, file-size output, failure, timeout, cancellation, malformed output and overflow. Tests checked child disappearance; no trial Node PIDs or temporary fixture directories remained at verification.

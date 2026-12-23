@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { DiagnosticError, gitVersion, resolveExecutable } from './executables.ts';
 import { existsSync, mkdirSync, readFileSync, statfsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -7,8 +7,9 @@ import { join } from 'node:path';
 async function check(label: string, probe: () => string | Promise<string>, optional = false) {
   try {
     console.log(`OK    ${label}: ${await probe()}`);
-  } catch {
-    console.log(`${optional ? 'WARN' : 'FAIL'}  ${label}: unavailable or incompatible`);
+  } catch (error) {
+    const message = error instanceof DiagnosticError ? error.message : 'unavailable or incompatible';
+    console.log(`${optional ? 'WARN' : 'FAIL'}  ${label}: ${message}`);
     if (!optional) process.exitCode = 1;
   }
 }
@@ -33,15 +34,10 @@ for (const suffix of ['-core', '-sdk', '-memory', '']) {
     return `${pkg.version} imported`;
   });
 }
-await check('Git', () => {
-  const result = spawnSync('git', ['--version'], { encoding: 'utf8' });
-  if (result.status !== 0) throw new Error();
-  return result.stdout.trim();
-});
+await check('Git', gitVersion);
 await check('Tirion (optional)', () => {
-  const windows = process.platform === 'win32';
-  if (spawnSync(windows ? 'where.exe' : 'which', ['tirion']).status !== 0) throw new Error();
-  return 'on PATH';
+  if (!resolveExecutable('tirion')) throw new DiagnosticError('not detected in standard install locations');
+  return 'installation detected (not executed)';
 }, true);
 await check('SQLite', async () => {
   const { DatabaseSync } = await import('node:sqlite');

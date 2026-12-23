@@ -1,7 +1,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scout, investigate } from '../../src/agents/repository.ts';
+import { createHash } from 'node:crypto';
+import { alphabetical } from '../../src/shared/ordering.ts';
+import { scout, investigate, revision } from '../../src/agents/repository.ts';
 import { fixture } from '../fixture.ts';
+
+test('Scout orders mixed case and Unicode alphabetically without changing legacy revision bytes', t => {
+  const { root, put } = fixture(t);
+  const legacy = ['Zulu.ts', 'alpha.ts', 'nested/B.ts', 'éclair.ts'];
+  const digest = createHash('sha256');
+  for (const file of legacy) {
+    put(file, 'x');
+    digest.update(JSON.stringify([file, 1])).update('x');
+  }
+  assert.deepEqual(scout(root).files, ['alpha.ts', 'éclair.ts', 'nested/B.ts', 'Zulu.ts']);
+  const expected = digest.digest('hex');
+  assert.equal(revision(root), expected);
+  put('dist/ignored.ts', 'x');
+  assert.equal(revision(root), expected);
+  put('alpha.ts', 'y');
+  assert.notEqual(revision(root), expected);
+});
+
+test('distinct case and canonically equivalent strings have a stable total order', () => {
+  const names = ['é.ts', 'A.ts', 'e\u0301.ts', 'a.ts'];
+  const expected = ['a.ts', 'A.ts', 'e\u0301.ts', 'é.ts'];
+  assert.deepEqual(names.toSorted(alphabetical), expected);
+  assert.deepEqual(names.toReversed().toSorted(alphabetical), expected);
+  assert.equal(alphabetical('same', 'same'), 0);
+});
 
 test('empty repository has no findings', t => {
   const { root } = fixture(t);

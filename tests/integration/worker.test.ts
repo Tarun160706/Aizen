@@ -36,6 +36,8 @@ test('structured inspection succeeds in isolated cwd with restricted environment
   assert.equal(result.status, 'succeeded');
   assert.equal(result.output.bytes, 2);
   assert.equal(result.output.cwd, root);
+  const names = result.output.environment;
+  assert.deepEqual(names, names.toSorted((a, b) => a.localeCompare(b, 'en-US', { caseFirst: 'lower' })));
   const allowed = ['PATH', 'TMPDIR', 'TMP', 'TEMP', 'SYSTEMROOT', 'WINDIR', 'OMEGA_SUBAGENT_DEPTH', '_OMEGA_SBX_REAP_ID'];
   assert.deepEqual(result.output.environment.filter(key => !allowed.includes(key.toUpperCase())), []);
 });

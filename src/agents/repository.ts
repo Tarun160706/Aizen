@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { createHash } from 'node:crypto';
+import { alphabetical, compareCodeUnits } from '../shared/ordering.ts';
 
 const excluded = /^(node_modules|dist|build|out|target|coverage|runs|reports|generated|vendor|tmp|temp|__snapshots__)$/i;
 const sensitive = /secret|password|credential|token|private|auth|api[-_]?key|^id_rsa/i;
@@ -17,12 +18,12 @@ function discover(root: string, dir = ''): string[] {
     if (!entry.isFile() || /\.(min|generated|bundle|d)\.|^pnpm-lock/i.test(name)) continue;
     if (source.test(name) || config.test(name)) files.push(path);
   }
-  return files.sort();
+  return files;
 }
 
 export function revision(root: string) {
   const digest = createHash('sha256');
-  for (const file of discover(root)) {
+  for (const file of discover(root).toSorted(compareCodeUnits)) {
     const path = join(root, file);
     const bytes = statSync(path).size;
     digest.update(JSON.stringify([file, bytes]));
@@ -42,7 +43,7 @@ function candidates(root: string, file: string) {
 
 export function scout(root: string) {
   if (!root.trim()) throw new TypeError('Repository root required');
-  const files = discover(root);
+  const files = discover(root).toSorted(alphabetical);
   const sources = files.filter(file => source.test(file)).length;
   return { files, sources, configurations: files.length - sources,
     findings: files.flatMap(file => candidates(root, file)) };
