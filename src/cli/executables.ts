@@ -45,6 +45,10 @@ export function resolveExecutable(tool: Tool, candidates?: readonly string[]): s
 
 export class DiagnosticError extends Error {}
 
+export function isGitVersion(response: string): boolean {
+  return /^git version \d[\w.-]*$/.test(response);
+}
+
 export function gitVersion(): string {
   const git = resolveExecutable('git');
   if (!git) throw new DiagnosticError('Git not found in an approved system location');
@@ -55,7 +59,7 @@ export function gitVersion(): string {
   if (result.error && 'code' in result.error && result.error.code === 'ETIMEDOUT') {
     throw new DiagnosticError('Git version probe timed out');
   }
-  if (result.error || result.status !== 0 || !/^git version \d+[\w.-]*$/.test(result.stdout.trim())) {
+  if (result.error || result.status !== 0 || !isGitVersion(result.stdout.trim())) {
     throw new DiagnosticError('Git version probe failed or returned an unexpected response');
   }
   return result.stdout.trim();
